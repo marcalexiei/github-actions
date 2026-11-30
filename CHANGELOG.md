@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.1.0](https://github.com/marcalexiei/github-actions/compare/v4.0.2...v4.1.0) (2026-11-30)
+
+
+### Features
+
+* **setup-node-and-pnpm:** set up a registry only when registry-url is passed ([#174](https://github.com/marcalexiei/github-actions/issues/174)) ([d7136e8](https://github.com/marcalexiei/github-actions/commit/d7136e8fb351c692cda26494b4dfcd6b073d9acd))
+
 ## [4.0.2](https://github.com/marcalexiei/github-actions/compare/v4.0.1...v4.0.2) (2026-11-25)
 
 
