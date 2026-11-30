@@ -6,14 +6,14 @@ Usage example:
 
   ```yml
   - name: Install Dependencies
-    uses: marcalexiei/github-actions/setup-node-and-pnpm@2c28f768b03ce332a96804ae076f15c84f239684 # v4.0.2
+    uses: marcalexiei/github-actions/setup-node-and-pnpm@9e41f021a03c7cef0f36d6939c6633189289cf07 # v4.1.0
   ```
 
 - With Explicit Node.js version
 
   ```yml
   - name: Install Dependencies
-    uses: marcalexiei/github-actions/setup-node-and-pnpm@2c28f768b03ce332a96804ae076f15c84f239684 # v4.0.2
+    uses: marcalexiei/github-actions/setup-node-and-pnpm@9e41f021a03c7cef0f36d6939c6633189289cf07 # v4.1.0
     with:
       node-version: ${{ matrix.node }}
   ```
@@ -37,7 +37,7 @@ After a lockfile change, the last `node_modules` saved for the same Node.js and 
 
   ```yml
   - name: Install Dependencies
-    uses: marcalexiei/github-actions/setup-node-and-pnpm@2c28f768b03ce332a96804ae076f15c84f239684 # v4.0.2
+    uses: marcalexiei/github-actions/setup-node-and-pnpm@9e41f021a03c7cef0f36d6939c6633189289cf07 # v4.1.0
     with:
       save-cache: false
   ```
@@ -47,7 +47,7 @@ To authenticate with a token, pass `registry-url` and set `NODE_AUTH_TOKEN` on t
 
 ```yml
 - name: Install Dependencies
-  uses: marcalexiei/github-actions/setup-node-and-pnpm@2c28f768b03ce332a96804ae076f15c84f239684 # v4.0.2
+  uses: marcalexiei/github-actions/setup-node-and-pnpm@9e41f021a03c7cef0f36d6939c6633189289cf07 # v4.1.0
   with:
     registry-url: https://registry.npmjs.org
 
