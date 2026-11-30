@@ -50,4 +50,9 @@ To authenticate with a token, pass `registry-url` and set `NODE_AUTH_TOKEN` on t
   uses: marcalexiei/github-actions/setup-node-and-pnpm@2c28f768b03ce332a96804ae076f15c84f239684 # v4.0.2
   with:
     registry-url: https://registry.npmjs.org
+
+- name: Publish
+  run: pnpm publish
+  env:
+    NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 ```
