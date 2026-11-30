@@ -7,6 +7,9 @@ inputs:
   save-cache:
     description: 'Save the cache on the default branch. Set to `false` in all but one of the parallel jobs sharing a lockfile'
     default: 'true'
+  registry-url:
+    description: 'The registry to authenticate to with `NODE_AUTH_TOKEN`. Not needed for trusted publishing to npm'
+    default: ''
 
 outputs:
   cache-hit:
@@ -76,13 +79,14 @@ runs:
         NODE_SPEC: ${{ steps.versions.outputs.node }}
       run: bash "$GITHUB_ACTION_PATH/wait-for-installs.sh"
 
-    # Finds Node.js in the tool cache; still sets the registry up for publishing.
+    # Finds Node.js in the tool cache.
     - name: Setup Node.js
       uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
       with:
         node-version: ${{ steps.installs.outputs.node-version }}
         package-manager-cache: false
-        registry-url: 'https://registry.npmjs.org'
+        # When set, pnpm warns on every run without a `NODE_AUTH_TOKEN`.
+        registry-url: ${{ inputs.registry-url }}
 
     - name: Install Dependencies
       if: ${{ runner.os == 'Windows' || steps.deps.outputs.cache-hit != 'true' }}

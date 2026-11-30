@@ -41,3 +41,13 @@ After a lockfile change, the last `node_modules` saved for the same Node.js and 
     with:
       save-cache: false
   ```
+
+No registry is set up by default, which is enough for trusted publishing to npm.
+To authenticate with a token, pass `registry-url` and set `NODE_AUTH_TOKEN` on the steps that need it:
+
+```yml
+- name: Install Dependencies
+  uses: marcalexiei/github-actions/setup-node-and-pnpm@2c28f768b03ce332a96804ae076f15c84f239684 # v4.0.2
+  with:
+    registry-url: https://registry.npmjs.org
+```
