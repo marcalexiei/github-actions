@@ -11,11 +11,11 @@
   },
   "devDependencies": {
     "@marcalexiei/oxfmt-config": "2.0.1",
-    "@marcalexiei/oxlint-config": "1.9.0",
+    "@marcalexiei/oxlint-config": "1.10.0",
     "@types/node": "26.6.6",
     "oxfmt": "0.79.0",
-    "oxlint": "1.94.0",
-    "oxlint-tsgolint": "7.0.2007"
+    "oxlint": "1.96.0",
+    "oxlint-tsgolint": "7.0.2009"
   },
   "packageManager": "pnpm@12.21.0+sha512.66fd8278ee28935ce951792d34367ff3af5c432a2756445823029533835b8da529bbe0be5130afd56ed0713fb8789e47bad82d93bd5ae2fe54b15562d6276ef0"
 }
