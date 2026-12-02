@@ -42,6 +42,17 @@ After a lockfile change, the last `node_modules` saved for the same Node.js and 
       save-cache: false
   ```
 
+In a job that publishes or holds a write token, install from the registry alone, without lifecycle scripts:
+a cache any `main` run could save, or a dependency's `postinstall`, would otherwise run with those rights.
+
+```yml
+- name: Install Dependencies
+  uses: marcalexiei/github-actions/setup-node-and-pnpm@9e41f021a03c7cef0f36d6939c6633189289cf07 # v4.1.0
+  with:
+    cache: false
+    ignore-scripts: true
+```
+
 No registry is set up by default, which is enough for trusted publishing to npm.
 To authenticate with a token, pass `registry-url` and set `NODE_AUTH_TOKEN` on the steps that need it:
 
