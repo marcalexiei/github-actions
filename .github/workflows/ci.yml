@@ -51,6 +51,10 @@ jobs:
     strategy:
       matrix:
         os: [macos-26, windows-2025]
+        include:
+          # how a job that publishes installs
+          - os: ubuntu-26.04
+            uncached: true
 
     steps:
       - name: Checkout
@@ -59,9 +63,19 @@ jobs:
           persist-credentials: false
 
       - name: Install Dependencies
+        id: install
         uses: $/setup-node-and-pnpm
         with:
           save-cache: false
+          cache: ${{ matrix.uncached && 'false' || 'true' }}
+          ignore-scripts: ${{ matrix.uncached && 'true' || 'false' }}
+
+      - name: Check nothing was restored
+        if: ${{ matrix.uncached }}
+        shell: bash
+        env:
+          CACHE_HIT: ${{ steps.install.outputs.cache-hit }}
+        run: test "$CACHE_HIT" = false
 
       - name: Run each pnpm name
         run: for name in pnpm pn pnpx pnx; do "$name" --version; done

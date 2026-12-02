@@ -7,6 +7,12 @@ inputs:
   save-cache:
     description: 'Save the cache on the default branch. Set to `false` in all but one of the parallel jobs sharing a lockfile'
     default: 'true'
+  cache:
+    description: 'Restore and save `node_modules`. Set to `false` in jobs that publish or hold write tokens'
+    default: 'true'
+  ignore-scripts:
+    description: 'Install without running any lifecycle scripts'
+    default: 'false'
   registry-url:
     description: 'The registry to authenticate to with `NODE_AUTH_TOKEN`. Not needed for trusted publishing to npm'
     default: ''
@@ -25,6 +31,7 @@ runs:
       shell: bash
       env:
         NODE_VERSION: ${{ inputs.node-version }}
+        CACHE: ${{ inputs.cache }}
         # Pull requests can read the default branch's caches, but not each other's.
         SAVE: ${{ inputs.save-cache == 'true' && github.ref_name == github.event.repository.default_branch }}
       run: |
@@ -41,7 +48,7 @@ runs:
         # Not on Windows: tar does not round-trip pnpm's junctions.
         key="$RUNNER_OS-$RUNNER_ARCH-deps-node$node-$pnpm"
         paths=''
-        if [ "$RUNNER_OS" != Windows ]; then
+        if [ "$RUNNER_OS" != Windows ] && [ "$CACHE" != false ]; then
           paths="$(awk -f "$GITHUB_ACTION_PATH/importers.awk" pnpm-lock.yaml | sort -u)"
           echo "deps-restore-key=$key-" >> "$GITHUB_OUTPUT"
           key+="-$(cat pnpm-lock.yaml pnpm-workspace.yaml 2>/dev/null | openssl dgst -sha256 -r | cut -c1-64)"
@@ -91,7 +98,12 @@ runs:
     - name: Install Dependencies
       if: ${{ runner.os == 'Windows' || steps.deps.outputs.cache-hit != 'true' }}
       shell: bash
-      run: pnpm install --frozen-lockfile
+      env:
+        IGNORE_SCRIPTS: ${{ inputs.ignore-scripts }}
+      run: |
+        args=(--frozen-lockfile)
+        [ "$IGNORE_SCRIPTS" != true ] || args+=(--ignore-scripts)
+        pnpm install "${args[@]}"
 
     # Before any later step writes into node_modules (e.g. `.vite`).
     - name: Save node_modules
