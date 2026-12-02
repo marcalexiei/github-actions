@@ -11,7 +11,7 @@ It points the `uses:` lines in a README at the commit the release tag was cut fr
     persist-credentials: false
 
 - name: Pin the examples
-  uses: marcalexiei/github-actions/pin-readme-version@9e41f021a03c7cef0f36d6939c6633189289cf07 # v4.1.0
+  uses: marcalexiei/github-actions/pin-readme-version@e6b11d1c3887def7eb406f71776487cca96c3a7d # v4.2.0
   with:
     tag: ${{ github.event.release.tag_name }}
 ```
