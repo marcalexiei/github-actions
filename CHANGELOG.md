@@ -1,5 +1,14 @@
 # Changelog
 
+## [4.2.0](https://github.com/marcalexiei/github-actions/compare/v4.1.0...v4.2.0) (2026-12-02)
+
+
+### Features
+
+* **deps:** update jdx/jactionlint action to v2.7.0 ([#181](https://github.com/marcalexiei/github-actions/issues/181)) ([f01d1a7](https://github.com/marcalexiei/github-actions/commit/f01d1a7b91bcfe86c2d9c7b9bd45831bac7b2ef3))
+* **deps:** update zizmorcore/zizmor-action action to v0.9.2 ([#182](https://github.com/marcalexiei/github-actions/issues/182)) ([ef4e95a](https://github.com/marcalexiei/github-actions/commit/ef4e95a3b9748a3a08fdc963668aea0486ee0c9e))
+* **setup-node-and-pnpm:** cache and ignore-scripts inputs for jobs that publish ([#183](https://github.com/marcalexiei/github-actions/issues/183)) ([1bc50cb](https://github.com/marcalexiei/github-actions/commit/1bc50cbccb8b3a7533d439a48362393ab2cf0472))
+
 ## [4.1.0](https://github.com/marcalexiei/github-actions/compare/v4.0.2...v4.1.0) (2026-11-30)
 
 
