@@ -40,6 +40,9 @@ jobs:
       - name: Lint
         run: pnpm run lint:ci
 
+      - name: Lint shell scripts
+        run: pnpm run lint:shell
+
       - name: Test
         run: pnpm run test
 
