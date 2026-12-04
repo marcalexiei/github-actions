@@ -39,6 +39,17 @@ runs:
         sha="$(git rev-parse --verify "refs/tags/${TAG}^{commit}")"
         echo "sha=${sha}" >> "$GITHUB_OUTPUT"
 
+        if [ -z "${FILES}" ]; then
+          echo "::error::files is empty."
+          exit 1
+        fi
+
         # Matches `@v0`, `@<sha>` and `@<sha> # vX.Y.Z` alike.
+        # Not `sed -i`, whose argument GNU and BSD sed read differently.
         # shellcheck disable=SC2086 # `files` takes globs
-        sed -i -E "s|(uses: ${REPO}(/[^@[:space:]]+)?@)[^[:space:]]+( #.*)?$|\1${sha} # ${TAG}|" ${FILES}
+        for file in ${FILES}; do
+          sed -E "s|(uses: ${REPO}(/[^@[:space:]]+)?@)[^[:space:]]+( #.*)?$|\1${sha} # ${TAG}|" "${file}" > "${file}.pinned"
+          # Not `mv`, which would drop the file's mode.
+          cat "${file}.pinned" > "${file}"
+          rm "${file}.pinned"
+        done
