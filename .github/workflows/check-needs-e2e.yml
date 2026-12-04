@@ -11,7 +11,8 @@ on:
 permissions: {}
 
 concurrency:
-  group: '${{ github.workflow }}-${{ github.head_ref || github.ref }}'
+  # A group per push: in a shared one, a stuck run cancels the pushes queued behind it.
+  group: '${{ github.workflow }}-${{ github.head_ref || github.run_id }}'
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 defaults:
