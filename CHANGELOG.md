@@ -1,5 +1,16 @@
 # Changelog
 
+## [4.2.1](https://github.com/marcalexiei/github-actions/compare/v4.2.0...v4.2.1) (2026-12-05)
+
+
+### Bug Fixes
+
+* **pin-readme-version:** rewrite the files on macOS runners too ([#195](https://github.com/marcalexiei/github-actions/issues/195)) ([d75fa3e](https://github.com/marcalexiei/github-actions/commit/d75fa3e9a9ce0dc737885e04fe3b834812c99815))
+* **setup-node-and-pnpm:** cache installs without scripts under their own key ([#192](https://github.com/marcalexiei/github-actions/issues/192)) ([6de7f5c](https://github.com/marcalexiei/github-actions/commit/6de7f5c9a1fd566d7ed4c20cbc86cfef8fbca088))
+* **setup-node-and-pnpm:** hint at a key rotation when npm's key signed nothing ([#193](https://github.com/marcalexiei/github-actions/issues/193)) ([15c058a](https://github.com/marcalexiei/github-actions/commit/15c058a597ca521e5f3f595b7f4b9ace45fbacb5))
+* **setup-node-and-pnpm:** run pnpm install when a package.json changes ([#191](https://github.com/marcalexiei/github-actions/issues/191)) ([4283bc4](https://github.com/marcalexiei/github-actions/commit/4283bc493fedb70673cbd1b430c1754152371c5a))
+* **setup-node-and-pnpm:** work in a repository without pnpm-workspace.yaml ([#190](https://github.com/marcalexiei/github-actions/issues/190)) ([682296b](https://github.com/marcalexiei/github-actions/commit/682296b2851641da015b7de4aedf35bb067a9c70))
+
 ## [4.2.0](https://github.com/marcalexiei/github-actions/compare/v4.1.0...v4.2.0) (2026-12-02)
 
 
