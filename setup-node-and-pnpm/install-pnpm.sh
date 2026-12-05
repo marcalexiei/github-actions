@@ -45,6 +45,10 @@ fetch() {
   fi
   jq -r --arg keyid "$keyid" '.dist.signatures[]? | select(.keyid == $keyid) | .sig' <<< "$meta" \
     | openssl base64 -d -A > "$tgz.sig"
+  if [ ! -s "$tgz.sig" ]; then
+    echo "::error::$package@$VERSION has no signature from the pinned npm key. If npm rotated its signing key, update this action."
+    exit 1
+  fi
   if ! printf '%s' "$package@$VERSION:$integrity" \
     | openssl dgst -sha256 -verify "$tmp/npm-key.pem" -signature "$tgz.sig" > /dev/null 2>&1; then
     echo "::error::$package@$VERSION does not carry npm's signature."

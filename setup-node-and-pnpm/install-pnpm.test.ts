@@ -178,6 +178,7 @@ test('rejects a tarball npm did not sign', () => {
   });
   assert.equal(result.status, 1);
   assert.match(result.stdout, /@pnpm\/exe\.linux-x64@12\.21\.0 does not carry npm's signature/);
+  assert.doesNotMatch(result.stdout, /rotated/);
   assert.equal(result.installed, false);
 });
 
@@ -186,7 +187,7 @@ test('rejects metadata without a signature from the pinned key', () => {
     meta: { dist: { tarball: 'https://example.test/pnpm.tgz', integrity } },
   });
   assert.equal(result.status, 1);
-  assert.match(result.stdout, /does not carry npm's signature/);
+  assert.match(result.stdout, /has no signature from the pinned npm key.* rotated/);
   assert.equal(result.installed, false);
 });
 
