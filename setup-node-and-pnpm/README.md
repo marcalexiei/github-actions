@@ -42,6 +42,8 @@ After a change to the lockfile or to a `package.json` (anything but its `version
       save-cache: false
   ```
 
+- Jobs with `ignore-scripts: true` share a cache of their own, so when they cache, one of them has to save it.
+
 In a job that publishes or holds a write token, install from the registry alone, without lifecycle scripts:
 a cache any `main` run could save, or a dependency's `postinstall`, would otherwise run with those rights.
 
