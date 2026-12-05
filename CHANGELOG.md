@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.2.2](https://github.com/marcalexiei/github-actions/compare/v4.2.1...v4.2.2) (2026-12-05)
+
+
+### Bug Fixes
+
+* **setup-node-and-pnpm:** keep pnpm from installing again after a cache hit ([#202](https://github.com/marcalexiei/github-actions/issues/202)) ([c24bc72](https://github.com/marcalexiei/github-actions/commit/c24bc72dccd0a96be11bb4da81a894dc1fa4d7fc))
+
 ## [4.2.1](https://github.com/marcalexiei/github-actions/compare/v4.2.0...v4.2.1) (2026-12-05)
 
 
