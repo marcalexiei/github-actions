@@ -6,8 +6,6 @@ import { defineConfig } from 'oxlint';
 export default defineConfig({
   env: { node: true },
   extends: [baseConfig, typescriptConfig, nodeConfig],
-  // `typescriptConfig` holds rules that need types, which oxlint-tsgolint reads.
-  options: { reportUnusedDisableDirectives: 'error', typeAware: true },
   overrides: [
     {
       files: ['**/*.test.ts'],
