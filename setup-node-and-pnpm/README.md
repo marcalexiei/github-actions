@@ -29,6 +29,7 @@ Both download while `node_modules` restores.
 
 `node_modules` is cached.
 When `node_modules` is restored, `pnpm install` is skipped (and so are the install lifecycle scripts) and the `cache-hit` output is `'true'`.
+For the rest of the job, pnpm then only warns when it finds `node_modules` out of sync before a `pnpm run`, where it would otherwise install again.
 After a change to the lockfile or to a `package.json` (anything but its `version`), the last `node_modules` saved for the same Node.js and pnpm versions is restored instead, and `pnpm install` only adds what changed.
 
 - `node_modules` is not cached on Windows runners.

@@ -103,6 +103,12 @@ runs:
         # When set, pnpm warns on every run without a `NODE_AUTH_TOKEN`.
         registry-url: ${{ inputs.registry-url }}
 
+    # Or pnpm installs again before the first `pnpm run`.
+    - name: Keep pnpm from installing after a hit
+      if: ${{ steps.deps.outputs.cache-hit == 'true' }}
+      shell: bash
+      run: echo "pnpm_config_verify_deps_before_run=warn" >> "$GITHUB_ENV"
+
     - name: Install Dependencies
       if: ${{ steps.deps.outputs.cache-hit != 'true' }}
       shell: bash
