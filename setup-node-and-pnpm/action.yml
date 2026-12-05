@@ -51,7 +51,14 @@ runs:
         if [ "$RUNNER_OS" != Windows ] && [ "$CACHE" != false ]; then
           paths="$(awk -f "$GITHUB_ACTION_PATH/importers.awk" pnpm-lock.yaml | sort -u)"
           echo "deps-restore-key=$key-" >> "$GITHUB_OUTPUT"
-          key+="-$({ cat pnpm-lock.yaml; cat pnpm-workspace.yaml 2>/dev/null || true; } | openssl dgst -sha256 -r | cut -c1-64)"
+          # A hit skips `pnpm install`, so a change to anything in a package.json but its version has to miss.
+          key+="-$({
+            cat pnpm-lock.yaml
+            cat pnpm-workspace.yaml 2>/dev/null || true
+            while IFS= read -r path; do
+              jq -c 'del(.version)' "${path%node_modules}package.json" 2>/dev/null || true
+            done <<< "$paths"
+          } | openssl dgst -sha256 -r | cut -c1-64)"
         fi
 
         {
