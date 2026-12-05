@@ -11,7 +11,7 @@ inputs:
     description: 'Restore and save `node_modules`. Set to `false` in jobs that publish or hold write tokens'
     default: 'true'
   ignore-scripts:
-    description: 'Install without running any lifecycle scripts'
+    description: 'Install without running any lifecycle scripts. Set to `true` in jobs that publish or hold write tokens'
     default: 'false'
   registry-url:
     description: 'The registry to authenticate to with `NODE_AUTH_TOKEN`. Not needed for trusted publishing to npm'

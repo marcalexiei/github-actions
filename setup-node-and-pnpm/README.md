@@ -47,6 +47,7 @@ After a change to the lockfile or to a `package.json` (anything but its `version
 
 In a job that publishes or holds a write token, install from the registry alone, without lifecycle scripts:
 a cache any `main` run could save, or a dependency's `postinstall`, would otherwise run with those rights.
+The action cannot see a job's permissions, so it never does this by itself: pass both inputs.
 
 ```yml
 - name: Install Dependencies
