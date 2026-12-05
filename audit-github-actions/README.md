@@ -6,7 +6,7 @@ On a pull request it skips both unless one of `paths` changed. On any other even
 ```yml
 github-actions-audit:
   name: GitHub Actions audit
-  runs-on: ubuntu-24.04
+  runs-on: ubuntu-26.04
   timeout-minutes: 5
   permissions:
     contents: read # required to check out the repository

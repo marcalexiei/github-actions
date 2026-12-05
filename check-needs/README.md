@@ -6,7 +6,7 @@ It fails unless every job in the gate's `needs` succeeded, counting each matrix 
 ```yml
 ci-ok:
   name: CI OK
-  runs-on: ubuntu-24.04
+  runs-on: ubuntu-26.04
   timeout-minutes: 1
   if: ${{ always() }}
   needs:
