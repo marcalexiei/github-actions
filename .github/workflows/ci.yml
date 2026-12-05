@@ -71,12 +71,11 @@ jobs:
         uses: $/setup-node-and-pnpm
         with:
           save-cache: false
-          cache: ${{ matrix.uncached && 'false' || 'true' }}
-          ignore-scripts: ${{ matrix.uncached && 'true' || 'false' }}
+          cache: ${{ !matrix.uncached }}
+          ignore-scripts: ${{ matrix.uncached == true }}
 
       - name: Check nothing was restored
         if: ${{ matrix.uncached }}
-        shell: bash
         env:
           CACHE_HIT: ${{ steps.install.outputs.cache-hit }}
         run: test "$CACHE_HIT" = false
@@ -86,7 +85,6 @@ jobs:
 
       # Native addons build with the node-gyp pnpm bundles, which it puts on a script's PATH.
       - name: Run node-gyp from a script
-        shell: bash
         working-directory: ${{ runner.temp }}
         run: |
           echo '{"scripts":{"gyp":"node-gyp --version"}}' > package.json

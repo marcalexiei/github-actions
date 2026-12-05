@@ -36,8 +36,7 @@ def pattern:
   ] as $jobs
 # A job no name claims fails the gate: it may be a needed one under an unexpected name.
 | ($jobs | map(select(.keys == [])) | map("\(.name) matches no job in the workflow file")) as $unclaimed
-| [$jobs[] | select(any(.keys[]; IN(.; $needed[]))) | .keys = [.keys[] | select(IN(.; $needed[]))]]
-  as $judged
+| [$jobs[] | .keys -= (.keys - $needed) | select(.keys != [])] as $judged
 | {
     judged: ($judged | map(del(.keys))),
     errors: (

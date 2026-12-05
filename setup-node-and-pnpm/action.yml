@@ -20,7 +20,7 @@ inputs:
 outputs:
   cache-hit:
     description: 'Whether node_modules was restored from the cache (install skipped)'
-    value: ${{ runner.os != 'Windows' && steps.deps.outputs.cache-hit == 'true' }}
+    value: ${{ steps.deps.outputs.cache-hit == 'true' }}
 
 runs:
   using: composite
@@ -33,8 +33,6 @@ runs:
         NODE_VERSION: ${{ inputs.node-version }}
         CACHE: ${{ inputs.cache }}
         IGNORE_SCRIPTS: ${{ inputs.ignore-scripts }}
-        # Pull requests can read the default branch's caches, but not each other's.
-        SAVE: ${{ inputs.save-cache == 'true' && github.ref_name == github.event.repository.default_branch }}
       run: |
         pm="$(jq -r '.packageManager // ""' package.json || true)"
         if [[ "$pm" != pnpm@* ]]; then
@@ -68,7 +66,6 @@ runs:
         {
           echo "pnpm-version=${pnpm#pnpm@}"
           echo "node=$node"
-          echo "save=$SAVE"
           echo "deps-key=$key"
           [ -z "$paths" ] || printf 'deps-paths<<EOF\n%s\nEOF\n' "$paths"
         } >> "$GITHUB_OUTPUT"
@@ -107,7 +104,7 @@ runs:
         registry-url: ${{ inputs.registry-url }}
 
     - name: Install Dependencies
-      if: ${{ runner.os == 'Windows' || steps.deps.outputs.cache-hit != 'true' }}
+      if: ${{ steps.deps.outputs.cache-hit != 'true' }}
       shell: bash
       env:
         IGNORE_SCRIPTS: ${{ inputs.ignore-scripts }}
@@ -117,8 +114,9 @@ runs:
         pnpm install "${args[@]}"
 
     # Before any later step writes into node_modules (e.g. `.vite`).
+    # Only on the default branch: pull requests can read its caches, but not each other's.
     - name: Save node_modules
-      if: ${{ steps.versions.outputs.deps-paths != '' && steps.deps.outputs.cache-hit != 'true' && steps.versions.outputs.save == 'true' }}
+      if: ${{ steps.versions.outputs.deps-paths != '' && steps.deps.outputs.cache-hit != 'true' && inputs.save-cache == 'true' && github.ref_name == github.event.repository.default_branch }}
       uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ${{ steps.versions.outputs.deps-paths }}
