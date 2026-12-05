@@ -6,14 +6,14 @@ Usage example:
 
   ```yml
   - name: Install Dependencies
-    uses: marcalexiei/github-actions/setup-node-and-pnpm@476b6387161738a25fd8d81550860d87dd6cc024 # v4.2.1
+    uses: marcalexiei/github-actions/setup-node-and-pnpm@ca12eedd13dfae68453cddabb907892cc76994a7 # v4.2.2
   ```
 
 - With Explicit Node.js version
 
   ```yml
   - name: Install Dependencies
-    uses: marcalexiei/github-actions/setup-node-and-pnpm@476b6387161738a25fd8d81550860d87dd6cc024 # v4.2.1
+    uses: marcalexiei/github-actions/setup-node-and-pnpm@ca12eedd13dfae68453cddabb907892cc76994a7 # v4.2.2
     with:
       node-version: ${{ matrix.node }}
   ```
@@ -38,7 +38,7 @@ After a change to the lockfile or to a `package.json` (anything but its `version
 
   ```yml
   - name: Install Dependencies
-    uses: marcalexiei/github-actions/setup-node-and-pnpm@476b6387161738a25fd8d81550860d87dd6cc024 # v4.2.1
+    uses: marcalexiei/github-actions/setup-node-and-pnpm@ca12eedd13dfae68453cddabb907892cc76994a7 # v4.2.2
     with:
       save-cache: false
   ```
@@ -50,7 +50,7 @@ a cache any `main` run could save, or a dependency's `postinstall`, would otherw
 
 ```yml
 - name: Install Dependencies
-  uses: marcalexiei/github-actions/setup-node-and-pnpm@476b6387161738a25fd8d81550860d87dd6cc024 # v4.2.1
+  uses: marcalexiei/github-actions/setup-node-and-pnpm@ca12eedd13dfae68453cddabb907892cc76994a7 # v4.2.2
   with:
     cache: false
     ignore-scripts: true
@@ -61,7 +61,7 @@ To authenticate with a token, pass `registry-url` and set `NODE_AUTH_TOKEN` on t
 
 ```yml
 - name: Install Dependencies
-  uses: marcalexiei/github-actions/setup-node-and-pnpm@476b6387161738a25fd8d81550860d87dd6cc024 # v4.2.1
+  uses: marcalexiei/github-actions/setup-node-and-pnpm@ca12eedd13dfae68453cddabb907892cc76994a7 # v4.2.2
   with:
     registry-url: https://registry.npmjs.org
 
