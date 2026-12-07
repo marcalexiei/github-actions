@@ -27,7 +27,7 @@ jobs:
     permissions:
       contents: read # the app token, not GITHUB_TOKEN, does the writing
 
-    # release-please works through the API, so there is nothing to check out or commit locally.
+    # release-please works through the API: nothing to check out.
     steps:
       - name: Create release helper token
         id: release-helper

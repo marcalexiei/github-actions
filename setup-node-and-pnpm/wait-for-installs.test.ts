@@ -108,7 +108,6 @@ function wait(finished: Record<Task, Finished>, bin?: string): Result {
       others.push(other);
       writeFileSync(path.join(out, 'pid'), String(other.pid));
     } else {
-      // The pid of a process that has exited.
       writeFileSync(path.join(out, 'pid'), String(spawnSync('true').pid));
       if (state !== 'gone') {
         writeFileSync(path.join(out, 'log'), state.log);

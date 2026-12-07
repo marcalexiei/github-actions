@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Waits for the installs start-installs.sh began, then applies the PATH, env and outputs each wrote for this step.
+# Waits for start-installs.sh's installs, then applies the PATH, env and outputs each wrote for this step.
 set -euo pipefail
 
 # Whether the install in $1 still runs: once it is gone, its pid can belong to any other process.

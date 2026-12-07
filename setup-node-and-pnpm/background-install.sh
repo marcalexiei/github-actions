@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs install-$1.sh for start-installs.sh, writing its PATH, env and outputs into $2 for wait-for-installs.sh to apply.
+# Runs install-$1.sh, keeping its PATH, env and outputs in $2 for wait-for-installs.sh to apply.
 set -uo pipefail
 
 task="$1" out="$2"

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Starts pnpm's and Node.js's installs in the background; wait-for-installs.sh waits for them in a later step.
+# Starts the pnpm and Node.js installs in the background, for wait-for-installs.sh to wait for in a later step.
 set -euo pipefail
 
 for task in pnpm node; do

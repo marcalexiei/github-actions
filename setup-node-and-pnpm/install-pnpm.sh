@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Installs pnpm $VERSION's native binary and bundled node-gyp into the runner's tool cache, checked against npm's signature.
+# Installs pnpm $VERSION's native binary and bundled node-gyp into the tool cache, checked against npm's signature.
 set -euo pipefail
 
 # The regex first: `-lt` on a non-number errors, which `if` reads as false.
