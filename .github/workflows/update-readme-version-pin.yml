@@ -78,7 +78,8 @@ jobs:
             */README.md
           commit-message: 'chore: pin the README examples to ${{ env.TAG }}'
           sign-commits: true
-          branch: 'update-readme-version-pin/${{ env.TAG }}'
+          # One branch, so a newer release updates the open PR instead of conflicting with it.
+          branch: update-readme-version-pin
           delete-branch: true
           title: 'chore: pin the README examples to ${{ env.TAG }}'
           body: >-
