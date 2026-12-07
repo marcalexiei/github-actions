@@ -4,8 +4,7 @@ Shared Github Actions utilities across marcalexiei account
 
 > [!NOTE]
 > For security, pin actions to a full commit SHA rather than a mutable ref like `@main`.
-> The examples in each action's README are re-pinned after every release, so their SHA points at the latest version.
-> You can also find it on the [release page](https://github.com/marcalexiei/github-actions/releases).
+> Each action's README examples are re-pinned to the latest release's SHA, which the [release page](https://github.com/marcalexiei/github-actions/releases) also lists.
 
 ## Actions
 

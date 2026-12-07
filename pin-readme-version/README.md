@@ -1,7 +1,7 @@
 # `pin-readme-version`
 
-For a workflow that runs on a published release.
-It points the `uses:` lines in a README at the commit the release tag was cut from, written as `@<sha> # <tag>`, so an example is pinned the way it should be copied.
+Points the `uses:` lines in a README at the commit a release tag was cut from, as `@<sha> # <tag>`, so examples are pinned the way they should be copied.
+Run it in a workflow triggered by a published release.
 
 ```yml
 - name: Checkout
@@ -17,7 +17,7 @@ It points the `uses:` lines in a README at the commit the release tag was cut fr
 ```
 
 - `files` takes space-separated files or globs, `README.md` by default.
-- It pins the workflow's own repository, reading the tag through the API: the job needs `contents: read`, and the checkout no credentials.
-  The `repository` input is gone: GitHub only warns about one still passed, and the action ignores it.
+- It pins the workflow's own repository and reads the tag through the API: the job needs `contents: read`, the checkout no credentials.
+  A leftover `repository` input is ignored, with only a warning from GitHub.
 - It matches `@v0`, `@<sha>` and `@<sha> # vX.Y.Z` alike, with or without a path after the repository.
-- It only rewrites the files: commit them, or open a pull request, in a later step.
+- It only rewrites the files; commit them or open a pull request in a later step.
