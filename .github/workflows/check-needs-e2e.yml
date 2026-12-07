@@ -1,7 +1,6 @@
 name: check-needs e2e
 
-# Each job names its matrix legs the way GitHub does for one shape of `name:`,
-# so a gate that fails to match one of them fails here.
+# Each job uses a different shape of `name:`, so a gate that fails to match one fails here.
 on:
   push:
     branches:

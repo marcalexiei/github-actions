@@ -44,7 +44,6 @@ runs:
           exit 1
         fi
 
-        # Matches `@v0`, `@<sha>` and `@<sha> # vX.Y.Z` alike.
         # Not `sed -i`, whose argument GNU and BSD sed read differently.
         # shellcheck disable=SC2086 # `files` takes globs
         for file in ${FILES}; do
