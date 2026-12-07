@@ -3,9 +3,7 @@
 set -uo pipefail
 
 task="$1" out="$2"
-: > "$out/path"
-: > "$out/env"
-: > "$out/output"
+touch "$out/path" "$out/env" "$out/output"
 status=0
 # A later step's files are not this step's.
 GITHUB_PATH="$out/path" GITHUB_ENV="$out/env" GITHUB_OUTPUT="$out/output" \

@@ -1,15 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import {
-  chmodSync,
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, test } from 'node:test';
@@ -26,7 +18,6 @@ writeFileSync(
   path.join(fakeBin, 'curl'),
   `#!/usr/bin/env bash
 url="\${*: -1}"
-echo "$url" >> "$CURL_LOG"
 echo "$*" >> "$CURL_CALLS"
 prev=''; for arg in "$@"; do [ "$prev" = -o ] && out="$arg"; prev="$arg"; done
 case "$url" in
@@ -34,8 +25,13 @@ case "$url" in
   *) [ -f "$FAKE_META" ] && cat "$FAKE_META" || exit 22 ;;
 esac
 `,
+  { mode: 0o755 },
 );
-chmodSync(path.join(fakeBin, 'curl'), 0o755);
+writeFileSync(
+  path.join(fakeBin, 'ldd'),
+  '#!/usr/bin/env bash\n[ "$FAKE_LIBC" = musl ] && { echo "musl libc (x86_64)" >&2; exit 1; }\necho "ldd (GNU libc) 2.39"\n',
+  { mode: 0o755 },
+);
 
 const tgz = path.join(dir, 'pnpm.tgz');
 mkdirSync(path.join(dir, 'package'));
@@ -73,14 +69,6 @@ function install(options: Options): Result {
   run += 1;
   const work = path.join(dir, `run-${run}`);
   mkdirSync(path.join(work, 'temp'), { recursive: true });
-  const bin = path.join(work, 'bin');
-  mkdirSync(bin);
-  const ldd =
-    options.libc === 'musl'
-      ? 'echo "musl libc (x86_64)" >&2; exit 1'
-      : 'echo "ldd (GNU libc) 2.39"';
-  writeFileSync(path.join(bin, 'ldd'), `#!/usr/bin/env bash\n${ldd}\n`);
-  chmodSync(path.join(bin, 'ldd'), 0o755);
   const meta = path.join(work, 'meta.json');
   if (options.meta) {
     writeFileSync(meta, JSON.stringify(options.meta));
@@ -89,7 +77,7 @@ function install(options: Options): Result {
   const result = spawnSync('bash', [path.join(import.meta.dirname, 'install-pnpm.sh')], {
     encoding: 'utf8',
     env: {
-      PATH: [bin, fakeBin, process.env['PATH']].join(path.delimiter),
+      PATH: [fakeBin, process.env['PATH']].join(path.delimiter),
       VERSION: options.version ?? '12.21.0',
       RUNNER_OS: options.os ?? 'Linux',
       RUNNER_ARCH: options.arch ?? 'X64',
@@ -97,43 +85,33 @@ function install(options: Options): Result {
       RUNNER_TOOL_CACHE: path.join(work, 'tool'),
       GITHUB_PATH: path.join(work, 'path'),
       GITHUB_ENV: path.join(work, 'env'),
-      CURL_LOG: path.join(work, 'curl.log'),
+      FAKE_LIBC: options.libc ?? 'glibc',
       CURL_CALLS: path.join(work, 'curl-calls.log'),
       FAKE_META: meta,
       FAKE_TGZ: tgz,
     },
   });
-  const log = path.join(work, 'curl.log');
-  const calls = path.join(work, 'curl-calls.log');
+  const log = path.join(work, 'curl-calls.log');
+  const calls = existsSync(log) ? readFileSync(log, 'utf8').trim().split('\n') : [];
   return {
     status: result.status,
     stdout: result.stdout,
-    urls: existsSync(log) ? readFileSync(log, 'utf8').trim().split('\n') : [],
-    calls: existsSync(calls) ? readFileSync(calls, 'utf8').trim().split('\n') : [],
+    urls: calls.map((call) => call.split(' ').at(-1) ?? ''),
+    calls,
     installed: existsSync(path.join(work, 'tool', 'pnpm')),
   };
 }
 
-test('rejects pnpm older than 12 before downloading', () => {
-  const result = install({ version: '11.9.0' });
-  assert.equal(result.status, 1);
-  assert.match(result.stdout, /pnpm version, 12 or later, is required \(got: 11\.9\.0\)/);
-  assert.deepEqual(result.urls, []);
-});
-
-test('rejects a version with more after it before downloading', () => {
-  const result = install({ version: '12.21.0\nPATH=/tmp' });
-  assert.equal(result.status, 1);
-  assert.match(result.stdout, /An exact pnpm version, 12 or later, is required/);
-  assert.deepEqual(result.urls, []);
-});
-
-test('rejects a version that is not a number before downloading', () => {
-  const result = install({ version: 'next' });
-  assert.equal(result.status, 1);
-  assert.match(result.stdout, /An exact pnpm version, 12 or later, is required \(got: next\)/);
-  assert.deepEqual(result.urls, []);
-});
+for (const version of ['11.9.0', '12.21.0\nPATH=/tmp', 'next']) {
+  test(`rejects ${JSON.stringify(version)} before downloading`, () => {
+    const result = install({ version });
+    assert.equal(result.status, 1);
+    assert.ok(
+      result.stdout.includes(`An exact pnpm version, 12 or later, is required (got: ${version})`),
+    );
+    assert.deepEqual(result.urls, []);
+  });
+}
 
 test('rejects a platform pnpm ships no binary for', () => {
   const result = install({ os: 'Linux', arch: 'ARM' });

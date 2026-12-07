@@ -1,15 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import {
-  chmodSync,
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, test } from 'node:test';
@@ -26,7 +18,6 @@ writeFileSync(
   path.join(fakeBin, 'curl'),
   `#!/usr/bin/env bash
 url="\${*: -1}"
-echo "$url" >> "$CURL_LOG"
 echo "$*" >> "$CURL_CALLS"
 [ -n "$FAKE_FAIL" ] && [[ "$url" == *"$FAKE_FAIL" ]] && exit 22
 prev=''; for arg in "$@"; do [ "$prev" = -o ] && out="$arg"; prev="$arg"; done
@@ -36,22 +27,22 @@ case "$url" in
   *) cp "$FAKE_ARCHIVE" "$out" ;;
 esac
 `,
+  { mode: 0o755 },
 );
-chmodSync(path.join(fakeBin, 'curl'), 0o755);
 // Git Bash's path converter, for the Windows branch: these paths need none.
 writeFileSync(
   path.join(fakeBin, 'cygpath'),
   '#!/usr/bin/env bash\n[ "$1" = -w ] && shift\necho "$1"\n',
+  { mode: 0o755 },
 );
-chmodSync(path.join(fakeBin, 'cygpath'), 0o755);
 // Windows' tar.exe, under $SYSTEMROOT: logs its arguments and leaves a node.exe where -C points.
 const systemRoot = path.join(dir, 'Windows');
 mkdirSync(path.join(systemRoot, 'System32'), { recursive: true });
 writeFileSync(
   path.join(systemRoot, 'System32', 'tar.exe'),
   '#!/usr/bin/env bash\nprintf "%s\\n" "$@" > "$TAR_LOG"\necho "not node" > "$4/node.exe"\n',
+  { mode: 0o755 },
 );
-chmodSync(path.join(systemRoot, 'System32', 'tar.exe'), 0o755);
 
 const archive = path.join(dir, 'node.tar.gz');
 mkdirSync(path.join(dir, 'node-dist', 'bin'), { recursive: true });
@@ -84,6 +75,8 @@ interface Result {
   urls: Array<string>;
   /** Each curl call's arguments, one line per call. */
   calls: Array<string>;
+  /** Whether 26.13.1 for arm64 is marked installed in the tool cache. */
+  complete: boolean;
   toolCache: string;
   temp: string;
   /** The arguments Windows' tar.exe got, one per line. */
@@ -98,7 +91,7 @@ function install(options: Options): Result {
   const toolCache = path.join(work, 'tool');
   mkdirSync(path.join(work, 'temp'), { recursive: true });
   for (const version of options.installed ?? []) {
-    mkdirSync(path.join(toolCache, 'node', version, 'arm64'), { recursive: true });
+    mkdirSync(path.join(toolCache, 'node', version), { recursive: true });
     writeFileSync(path.join(toolCache, 'node', version, 'arm64.complete'), '');
   }
   writeFileSync(path.join(work, 'index.json'), options.indexBody ?? JSON.stringify(index));
@@ -115,7 +108,6 @@ function install(options: Options): Result {
       RUNNER_TEMP: path.join(work, 'temp'),
       RUNNER_TOOL_CACHE: toolCache,
       GITHUB_OUTPUT: path.join(work, 'output'),
-      CURL_LOG: path.join(work, 'curl.log'),
       CURL_CALLS: path.join(work, 'curl-calls.log'),
       FAKE_INDEX: path.join(work, 'index.json'),
       FAKE_SUMS: path.join(work, 'SHASUMS256.txt'),
@@ -129,12 +121,14 @@ function install(options: Options): Result {
     const full = path.join(work, file);
     return existsSync(full) ? readFileSync(full, 'utf8') : '';
   };
+  const calls = read('curl-calls.log').trim().split('\n').filter(Boolean);
   return {
     status: result.status,
     stdout: result.stdout,
     output: read('output'),
-    urls: read('curl.log').trim().split('\n').filter(Boolean),
-    calls: read('curl-calls.log').trim().split('\n').filter(Boolean),
+    urls: calls.map((call) => call.split(' ').at(-1) ?? ''),
+    calls,
+    complete: existsSync(path.join(toolCache, 'node', '26.13.1', 'arm64.complete')),
     toolCache,
     temp: path.join(work, 'temp'),
     tar: read('tar.log'),
@@ -152,7 +146,7 @@ test('resolves a major to its latest release and installs it where actions/setup
   ]);
   const installed = path.join(result.toolCache, 'node', '26.13.1');
   assert.equal(readFileSync(path.join(installed, 'arm64', 'bin', 'node'), 'utf8'), 'not node');
-  assert.ok(existsSync(path.join(installed, 'arm64.complete')));
+  assert.ok(result.complete);
 });
 
 test('resolves a minor to its latest patch', () => {
@@ -190,22 +184,20 @@ test('leaves a platform it has no build for to actions/setup-node', () => {
   assert.deepEqual(result.urls, []);
 });
 
-test('rejects an archive that does not match its checksum', () => {
-  const result = install({
-    spec: '26.13.1',
-    sums: [`${'0'.repeat(64)}  node-v26.13.1-darwin-arm64.tar.gz`],
+for (const [what, sum] of [
+  ['that does not match its checksum', `${'0'.repeat(64)}  node-v26.13.1-darwin-arm64.tar.gz`],
+  ['SHASUMS256.txt does not list', `${sha256}  node-v26.13.1-linux-x64.tar.gz`],
+] as const) {
+  test(`rejects an archive ${what}`, () => {
+    const result = install({ spec: '26.13.1', sums: [sum] });
+    assert.equal(result.status, 1);
+    assert.match(
+      result.stdout,
+      /node-v26\.13\.1-darwin-arm64\.tar\.gz does not match the checksum/,
+    );
+    assert.equal(result.complete, false);
   });
-  assert.equal(result.status, 1);
-  assert.match(result.stdout, /node-v26\.13\.1-darwin-arm64\.tar\.gz does not match the checksum/);
-  assert.equal(existsSync(path.join(result.toolCache, 'node', '26.13.1', 'arm64.complete')), false);
-});
-
-test('rejects an archive SHASUMS256.txt does not list', () => {
-  const result = install({ spec: '26.13.1', sums: [`${sha256}  node-v26.13.1-linux-x64.tar.gz`] });
-  assert.equal(result.status, 1);
-  assert.match(result.stdout, /does not match the checksum/);
-  assert.equal(existsSync(path.join(result.toolCache, 'node', '26.13.1', 'arm64.complete')), false);
-});
+}
 
 test("unpacks the zip with Windows' own tar on Windows", () => {
   const result = install({
@@ -235,10 +227,7 @@ for (const [what, fail] of [
     assert.equal(result.status, 0);
     assert.match(result.stdout, /::warning::.*; actions\/setup-node installs Node\.js instead\./);
     assert.equal(result.output, 'node-version=26\n');
-    assert.equal(
-      existsSync(path.join(result.toolCache, 'node', '26.13.1', 'arm64.complete')),
-      false,
-    );
+    assert.equal(result.complete, false);
   });
 }
 

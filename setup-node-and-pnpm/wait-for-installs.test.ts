@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import type { ChildProcess } from 'node:child_process';
 import { spawn, spawnSync } from 'node:child_process';
 import {
-  chmodSync,
   copyFileSync,
   existsSync,
   mkdirSync,
@@ -23,11 +22,8 @@ after(() => {
 const tasks = ['pnpm', 'node'] as const;
 type Task = (typeof tasks)[number];
 
-/**
- * What a background install left behind; `running`: a process that finishes it shortly;
- * `gone`: no process and no status; `reused`: its pid now another process's.
- */
-type Finished = { status: number; log: string } | 'running' | 'gone' | 'reused';
+/** What a background install left behind; `gone`: no process and no status; `reused`: its pid now another process's. */
+type Finished = { status: number; log: string } | 'gone' | 'reused';
 
 interface Result {
   status: number | null;
@@ -35,12 +31,6 @@ interface Result {
   path: string;
   env: string;
   output: string;
-}
-
-/** The work folder and the action folder. */
-interface Folders {
-  work: string;
-  action: string;
 }
 
 let run = 0;
@@ -52,7 +42,7 @@ after(() => {
 });
 
 /** Lays out an action folder with stub installs taking `seconds`, which write `<task>` lines to their step's files. */
-function setup(seconds = 0): Folders {
+function setup(seconds = 0): string {
   run += 1;
   const work = path.join(dir, `run-${run}`);
   const action = path.join(work, 'action');
@@ -62,21 +52,21 @@ function setup(seconds = 0): Folders {
     copyFileSync(path.join(import.meta.dirname, script), path.join(action, script));
   }
   for (const task of tasks) {
-    const stub = path.join(action, `install-${task}.sh`);
     writeFileSync(
-      stub,
+      path.join(action, `install-${task}.sh`),
       `#!/usr/bin/env bash
 sleep ${seconds}
 echo "installing ${task}"
 echo "/${task}" >> "$GITHUB_PATH"; echo "${task.toUpperCase()}=1" >> "$GITHUB_ENV"; echo "${task}=done" >> "$GITHUB_OUTPUT"
 `,
+      { mode: 0o755 },
     );
-    chmodSync(stub, 0o755);
   }
-  return { work, action };
+  return work;
 }
 
-function runScript({ work, action }: Folders, script: string, bin?: string): Result {
+function runScript(work: string, script: string, bin?: string): Result {
+  const action = path.join(work, 'action');
   for (const file of ['path', 'env', 'output']) {
     writeFileSync(path.join(work, file), '');
   }
@@ -105,7 +95,7 @@ function runScript({ work, action }: Folders, script: string, bin?: string): Res
 
 /** Leaves each install's files as start-installs.sh's background process would. */
 function wait(finished: Record<Task, Finished>, bin?: string): Result {
-  const { work, action } = setup();
+  const work = setup();
   for (const task of tasks) {
     const out = path.join(work, 'temp', `install-${task}`);
     mkdirSync(out);
@@ -113,24 +103,7 @@ function wait(finished: Record<Task, Finished>, bin?: string): Result {
     writeFileSync(path.join(out, 'env'), `BG_${task.toUpperCase()}=1\n`);
     writeFileSync(path.join(out, 'output'), `${task}=bg\n`);
     const state = finished[task];
-    if (state === 'running') {
-      // Named as start-installs.sh's background process is.
-      const child = spawn(
-        'bash',
-        [
-          '-c',
-          `sleep 0.5; echo 'finished ${task}' > log; echo 0 > status`,
-          'background-install.sh',
-        ],
-        {
-          cwd: out,
-          detached: true,
-          stdio: 'ignore',
-        },
-      );
-      child.unref();
-      writeFileSync(path.join(out, 'pid'), String(child.pid));
-    } else if (state === 'reused') {
+    if (state === 'reused') {
       const other = spawn('sleep', ['60'], { stdio: 'ignore' });
       others.push(other);
       writeFileSync(path.join(out, 'pid'), String(other.pid));
@@ -143,7 +116,7 @@ function wait(finished: Record<Task, Finished>, bin?: string): Result {
       }
     }
   }
-  return runScript({ work, action }, 'wait-for-installs.sh', bin);
+  return runScript(work, 'wait-for-installs.sh', bin);
 }
 
 const ok: Finished = { status: 0, log: 'ok\n' };
@@ -165,13 +138,6 @@ test('fails when an install failed, printing its log and applying nothing of it'
   assert.equal(result.status, 1);
   assert.match(result.stdout, /::error::no pnpm/);
   assert.equal(result.path, '/bg-node\n');
-});
-
-test('waits for an install still running', () => {
-  const result = wait({ pnpm: 'running', node: ok });
-  assert.equal(result.status, 0);
-  assert.match(result.stdout, /finished pnpm/);
-  assert.equal(result.path, '/bg-pnpm\n/bg-node\n');
 });
 
 test('installs in its own step when the background process is gone', () => {
@@ -201,20 +167,21 @@ test(
   () => {
     const bin = path.join(dir, 'no-ps');
     mkdirSync(bin, { recursive: true });
-    writeFileSync(path.join(bin, 'ps'), '#!/usr/bin/env bash\nexit 1\n');
-    chmodSync(path.join(bin, 'ps'), 0o755);
-    const result = wait({ pnpm: 'running', node: ok }, bin);
+    writeFileSync(path.join(bin, 'ps'), '#!/usr/bin/env bash\nexit 1\n', { mode: 0o755 });
+    const work = setup(0.5);
+    runScript(work, 'start-installs.sh');
+    const result = runScript(work, 'wait-for-installs.sh', bin);
     assert.equal(result.status, 0);
-    assert.match(result.stdout, /finished pnpm/);
+    assert.equal(result.stdout, 'installing pnpm\ninstalling node\n');
   },
 );
 
 test('start-installs.sh runs each install in the background, for wait-for-installs.sh to apply', () => {
-  const { work, action } = setup();
-  const started = runScript({ work, action }, 'start-installs.sh');
+  const work = setup();
+  const started = runScript(work, 'start-installs.sh');
   assert.equal(started.status, 0);
   assert.equal(started.path, '', 'the starting step gets nothing');
-  const result = runScript({ work, action }, 'wait-for-installs.sh');
+  const result = runScript(work, 'wait-for-installs.sh');
   assert.equal(result.status, 0);
   assert.equal(result.stdout, 'installing pnpm\ninstalling node\n');
   assert.equal(result.path, '/pnpm\n/node\n');
@@ -224,14 +191,14 @@ test('start-installs.sh runs each install in the background, for wait-for-instal
 
 test('start-installs.sh drops what an earlier run of the action left', () => {
   // Still installing when the wait starts, so only a stale status could end it early.
-  const { work, action } = setup(0.5);
+  const work = setup(0.5);
   const stale = path.join(work, 'temp', 'install-pnpm');
   mkdirSync(stale);
   writeFileSync(path.join(stale, 'status'), '0');
   writeFileSync(path.join(stale, 'log'), 'stale\n');
   writeFileSync(path.join(stale, 'output'), 'pnpm=stale\n');
-  runScript({ work, action }, 'start-installs.sh');
-  const result = runScript({ work, action }, 'wait-for-installs.sh');
+  runScript(work, 'start-installs.sh');
+  const result = runScript(work, 'wait-for-installs.sh');
   assert.equal(result.stdout, 'installing pnpm\ninstalling node\n');
   assert.equal(result.output, 'pnpm=done\nnode=done\n');
 });
