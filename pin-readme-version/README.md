@@ -17,5 +17,7 @@ It points the `uses:` lines in a README at the commit the release tag was cut fr
 ```
 
 - `files` takes space-separated files or globs, `README.md` by default.
+- It pins the workflow's own repository, reading the tag through the API: the job needs `contents: read`, and the checkout no credentials.
+  The `repository` input is gone: GitHub only warns about one still passed, and the action ignores it.
 - It matches `@v0`, `@<sha>` and `@<sha> # vX.Y.Z` alike, with or without a path after the repository.
 - It only rewrites the files: commit them, or open a pull request, in a later step.
