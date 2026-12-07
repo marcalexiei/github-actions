@@ -1,7 +1,6 @@
 name: Update README version pin
 run-name: Update README version pin to ${{ inputs.target || github.event.release.tag_name }}
 
-# The README examples pin the actions by SHA, so every release has to move them.
 # The `main` ruleset requires CI, so it goes through a PR rather than a push.
 on:
   release:
@@ -67,7 +66,6 @@ jobs:
           tag: ${{ env.TAG }}
           files: README.md ./*/README.md
 
-      # A clean tree opens no PR.
       # `chore`, not `docs`: release-please would list it in the next changelog.
       # jactionlint ignore=superfluous-actions
       - name: Create Pull Request if the README changed
