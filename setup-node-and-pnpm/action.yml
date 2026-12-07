@@ -15,7 +15,6 @@ inputs:
     default: 'false'
   registry-url:
     description: 'The registry to authenticate to with `NODE_AUTH_TOKEN`. Not needed for trusted publishing to npm'
-    default: ''
 
 outputs:
   cache-hit:
@@ -40,41 +39,34 @@ runs:
           exit 1
         fi
         pnpm="${pm%%+*}"
+        pnpm="${pnpm#pnpm@}"
 
         node="${NODE_VERSION:-$(tr -d '[:space:]' < .nvmrc)}"
         node="${node#v}"
 
-        # Mid-key, so the default restore key never matches an install without scripts.
-        deps=deps
-        [ "$IGNORE_SCRIPTS" != true ] || deps='deps-noscripts'
         # Not on Windows: tar does not round-trip pnpm's junctions.
-        key="$RUNNER_OS-$RUNNER_ARCH-$deps-node$node-$pnpm"
-        paths=''
         if [ "$RUNNER_OS" != Windows ] && [ "$CACHE" != false ]; then
+          # Mid-key, so the default restore key never matches an install without scripts.
+          deps=deps
+          [ "$IGNORE_SCRIPTS" != true ] || deps+=-noscripts
+          key="$RUNNER_OS-$RUNNER_ARCH-$deps-node$node-pnpm@$pnpm"
           paths="$(awk -f "$GITHUB_ACTION_PATH/importers.awk" pnpm-lock.yaml | sort -u)"
-          echo "deps-restore-key=$key-" >> "$GITHUB_OUTPUT"
           # A hit skips `pnpm install`, so a change to anything in a package.json but its version has to miss.
-          key+="-$({
+          hash="$({
             cat pnpm-lock.yaml
             cat pnpm-workspace.yaml 2>/dev/null || true
             while IFS= read -r path; do
               jq -c 'del(.version)' "${path%node_modules}package.json" 2>/dev/null || true
             done <<< "$paths"
           } | openssl dgst -sha256 -r | cut -c1-64)"
+          printf 'deps-key=%s-%s\ndeps-restore-key=%s-\ndeps-paths<<EOF\n%s\nEOF\n' "$key" "$hash" "$key" "$paths" >> "$GITHUB_OUTPUT"
         fi
-
-        {
-          echo "pnpm-version=${pnpm#pnpm@}"
-          echo "node=$node"
-          echo "deps-key=$key"
-          [ -z "$paths" ] || printf 'deps-paths<<EOF\n%s\nEOF\n' "$paths"
-        } >> "$GITHUB_OUTPUT"
+        printf 'pnpm-version=%s\nnode=%s\n' "$pnpm" "$node" >> "$GITHUB_OUTPUT"
 
         # While the cache restores: `Install Node.js and pnpm` waits for them.
-        VERSION="${pnpm#pnpm@}" NODE_SPEC="$node" bash "$GITHUB_ACTION_PATH/start-installs.sh"
+        VERSION="$pnpm" NODE_SPEC="$node" bash "$GITHUB_ACTION_PATH/start-installs.sh"
 
-    # A hit skips `pnpm install`.
-    # After a lockfile change, `pnpm install` only fetches what the older node_modules lacks.
+    # After a lockfile or package.json change, `pnpm install` only fetches what the older node_modules lacks.
     - name: Restore node_modules
       id: deps
       if: ${{ steps.versions.outputs.deps-paths != '' }}
