@@ -30,6 +30,8 @@ This action also reads the workflow file and the run's jobs through the API, and
 - Jobs outside `needs` are never judged.
 - A needed job that matches no job in the run fails the gate.
 - A re-run judges the jobs of its own attempt, so "Re-run failed jobs" can clear a failed gate.
+  GitHub lists the jobs a re-run carries over seconds after the gate may start, so the gate waits up to a minute for every job an earlier attempt ran.
+  One that never shows up, such as a leg of a regenerated matrix, gets a warning.
 - An API call that fails with a server or network error is tried up to three times.
 - A job that matches no job in the workflow file fails the gate, rather than go unchecked.
 - A job a needed reusable workflow skips passes, as it does in `needs`.

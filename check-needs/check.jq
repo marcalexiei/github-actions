@@ -1,4 +1,4 @@
-# Input: the current run attempt's jobs API pages. $workflow[0]: the workflow file's `.jobs`.
+# Input: the current run attempt's jobs. $workflow[0]: the workflow file's `.jobs`.
 # env.NEEDS: the gate's `toJSON(needs)`.
 
 def escape: gsub("(?<c>[\\\\.*+?^$()\\[\\]{}|])"; "\\\(.c)");
@@ -24,7 +24,7 @@ def pattern:
 (env.NEEDS | fromjson | keys) as $needed
 | ($workflow[0] | to_entries | map(pattern)) as $patterns
 | [
-    .[].jobs[]
+    .[]
     | . as $run
     | [$patterns[] | select(.regex as $re | $run.name | test($re))] as $matches
     | ($matches | map(.literal) | max) as $best

@@ -35,11 +35,23 @@ if [ -z "${errors}" ]; then
     "repos/${repo}/contents/${path}?ref=${GITHUB_WORKFLOW_SHA}" \
     | yq -o=json '.jobs' > "${workflow}"
 
-  report="$(
+  # A re-run lists the jobs it carries over from earlier attempts only seconds after the gate may start.
+  jobs="${RUNNER_TEMP}/check-needs-jobs.json"
+  for try in $(seq 12); do
     api --paginate --slurp \
-      "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/attempts/${GITHUB_RUN_ATTEMPT}/jobs?per_page=100" \
-      | jq -f "${GITHUB_ACTION_PATH}/check.jq" --slurpfile workflow "${workflow}"
-  )"
+      "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/jobs?filter=all&per_page=100" \
+      | jq --argjson attempt "${GITHUB_RUN_ATTEMPT}" '
+          [.[].jobs[]]
+          | map(select(.run_attempt == $attempt)) as $current
+          | {$current, missing: (map(select(.run_attempt < $attempt).name) - ($current | map(.name)) | unique)}
+        ' > "${jobs}"
+    [ "$(jq '.missing | length' "${jobs}")" -eq 0 ] && break
+    [ "${try}" -eq 12 ] || sleep 5
+  done
+  # Left over, a job re-ran under a new name, such as a leg of a regenerated matrix.
+  jq -r '.missing[] | "::warning::\(.) ran in an earlier attempt, but this one does not list it"' "${jobs}"
+
+  report="$(jq '.current' "${jobs}" | jq -f "${GITHUB_ACTION_PATH}/check.jq" --slurpfile workflow "${workflow}")"
   jq -r '.judged[] | "\(.name): \(.conclusion)"' <<< "${report}"
   errors="$(jq -r '.errors[]' <<< "${report}")"
 fi
