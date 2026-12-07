@@ -90,6 +90,18 @@ jobs:
           echo '{"scripts":{"gyp":"node-gyp --version"}}' > package.json
           pnpm run gyp
 
+      - name: Pass a range
+        id: range
+        continue-on-error: true
+        uses: $/setup-node-and-pnpm
+        with:
+          node-version: lts/*
+
+      - name: Check the range was rejected
+        env:
+          OUTCOME: ${{ steps.range.outcome }}
+        run: test "$OUTCOME" = failure
+
   github-actions-audit:
     name: GitHub Actions audit
     runs-on: ubuntu-26.04

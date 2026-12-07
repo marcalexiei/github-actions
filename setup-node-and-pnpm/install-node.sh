@@ -16,7 +16,7 @@ fall_back() {
 }
 
 version="${NODE_SPEC#v}"
-# A major or minor resolves to its latest release; any other range is left to actions/setup-node.
+# A major or minor resolves to its latest release.
 if [[ "$version" =~ ^[0-9]+(\.[0-9]+)?$ ]]; then
   index="$(http_get https://nodejs.org/dist/index.json)" || fall_back "Could not fetch nodejs.org's index.json"
   version="$(jq -r --arg prefix "v$version." 'first(.[] | select(.version | startswith($prefix))) | .version | ltrimstr("v")' <<< "$index")" \

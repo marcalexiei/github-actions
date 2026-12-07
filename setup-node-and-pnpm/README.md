@@ -23,14 +23,16 @@ pnpm version should be set in the `packageManager` field inside `package.json`.
 pnpm 12 or later, as an exact version, is required. Its native binary and bundled node-gyp are downloaded from the npm registry and checked against npm's signature.
 
 Node.js is downloaded from nodejs.org and checked against its `SHASUMS256.txt`, unless the runner image already ships that version.
-A major or minor (`24`, `24.20`) resolves to the latest release nodejs.org lists, which `actions/setup-node`'s own list can trail by hours; any other range is left to `actions/setup-node`.
+`node-version`, or `.nvmrc`, is a major, minor or exact version (`24`, `24.11`, `24.11.1`); ranges such as `lts/*` are rejected.
+Quote a minor that ends in 0 (`'24.10'`): YAML reads `24.10` as the number `24.1`.
+A major or minor resolves to the latest release nodejs.org lists, which `actions/setup-node`'s own list can trail by hours.
 When nodejs.org cannot be reached, `actions/setup-node` installs Node.js instead, with a warning.
 Both download while `node_modules` restores.
 
 `node_modules` is cached.
 When `node_modules` is restored, `pnpm install` is skipped (and so are the install lifecycle scripts) and the `cache-hit` output is `'true'`.
 For the rest of the job, pnpm then only warns when it finds `node_modules` out of sync before a `pnpm run`, where it would otherwise install again.
-After a change to the lockfile or to a `package.json` (anything but its `version`), the last `node_modules` saved for the same Node.js and pnpm versions is restored instead, and `pnpm install` only adds what changed.
+After a change to the lockfile or to a `package.json` (anything but its `version`), the last `node_modules` saved for the same Node.js major and pnpm version is restored instead, and `pnpm install` only adds what changed.
 
 - `node_modules` is not cached on Windows runners.
 - Caches are saved only on the default branch, the one place every pull request can read them from.

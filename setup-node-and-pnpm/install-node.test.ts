@@ -163,13 +163,6 @@ test('downloads nothing when the runner already has the version', () => {
   assert.deepEqual(result.urls, []);
 });
 
-test('leaves any other range to actions/setup-node', () => {
-  const result = install({ spec: 'lts/*' });
-  assert.equal(result.status, 0);
-  assert.equal(result.output, 'node-version=lts/*\n');
-  assert.deepEqual(result.urls, []);
-});
-
 test('leaves a major with no release to actions/setup-node', () => {
   const result = install({ spec: '99' });
   assert.equal(result.status, 0);
