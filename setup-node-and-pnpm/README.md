@@ -1,15 +1,15 @@
 # `setup-node-and-pnpm`
 
-Usage example:
+Sets up pnpm and Node.js and installs the dependencies, caching `node_modules`.
 
-- Reading node version from `.nvmrc`
+- Node.js version from `.nvmrc`:
 
   ```yml
   - name: Install Dependencies
     uses: marcalexiei/github-actions/setup-node-and-pnpm@ca12eedd13dfae68453cddabb907892cc76994a7 # v4.2.2
   ```
 
-- With Explicit Node.js version
+- Explicit Node.js version:
 
   ```yml
   - name: Install Dependencies
@@ -18,25 +18,23 @@ Usage example:
       node-version: ${{ matrix.node }}
   ```
 
-pnpm version should be set in the `packageManager` field inside `package.json`.
+The pnpm version comes from the `packageManager` field in `package.json`: an exact version, 12 or later.
+Its native binary and bundled node-gyp are downloaded from the npm registry and checked against npm's signature.
 
-pnpm 12 or later, as an exact version, is required. Its native binary and bundled node-gyp are downloaded from the npm registry and checked against npm's signature.
-
-Node.js is downloaded from nodejs.org and checked against its `SHASUMS256.txt`, unless the runner image already ships that version.
-`node-version`, or `.nvmrc`, is a major, minor or exact version (`24`, `24.11`, `24.11.1`); ranges such as `lts/*` are rejected.
+`node-version`, or `.nvmrc`, takes a major, minor or exact version (`24`, `24.11`, `24.11.1`); ranges such as `lts/*` are rejected.
 Quote a minor that ends in 0 (`'24.10'`): YAML reads `24.10` as the number `24.1`.
-A major or minor resolves to the latest release nodejs.org lists, which `actions/setup-node`'s own list can trail by hours.
-When nodejs.org cannot be reached, `actions/setup-node` installs Node.js instead, with a warning.
+A major or minor resolves to the latest release on nodejs.org, which `actions/setup-node`'s own list can trail by hours.
+Node.js is downloaded from nodejs.org and checked against its `SHASUMS256.txt`, unless the runner image already ships that version.
+If nodejs.org is unreachable, `actions/setup-node` installs Node.js instead, with a warning.
 Both download while `node_modules` restores.
 
-`node_modules` is cached.
-When `node_modules` is restored, `pnpm install` is skipped (and so are the install lifecycle scripts) and the `cache-hit` output is `'true'`.
-For the rest of the job, pnpm then only warns when it finds `node_modules` out of sync before a `pnpm run`, where it would otherwise install again.
-After a change to the lockfile or to a `package.json` (anything but its `version`), the last `node_modules` saved for the same Node.js major and pnpm version is restored instead, and `pnpm install` only adds what changed.
+On an exact cache hit, `pnpm install` and its lifecycle scripts are skipped, and the `cache-hit` output is `'true'`.
+For the rest of the job, pnpm then only warns, instead of installing again, when it finds `node_modules` out of sync before a `pnpm run`.
+After a change to the lockfile or a `package.json` (anything but `version`), the last `node_modules` saved for the same Node.js major and pnpm version is restored, and `pnpm install` only adds what changed.
 
 - `node_modules` is not cached on Windows runners.
-- Caches are saved only on the default branch, the one place every pull request can read them from.
-- When parallel jobs share a lockfile, let one of them save the caches:
+- Caches are saved only on the default branch, the one branch whose caches every pull request can read.
+- When parallel jobs share a lockfile, let only one save the cache:
 
   ```yml
   - name: Install Dependencies
@@ -45,10 +43,10 @@ After a change to the lockfile or to a `package.json` (anything but its `version
       save-cache: false
   ```
 
-- Jobs with `ignore-scripts: true` share a cache of their own, so when they cache, one of them has to save it.
+- Jobs with `ignore-scripts: true` share a cache of their own, which one of them has to save.
 
-In a job that publishes or holds a write token, install from the registry alone, without lifecycle scripts:
-a cache any `main` run could save, or a dependency's `postinstall`, would otherwise run with those rights.
+In a job that publishes or holds a write token, skip the cache and lifecycle scripts:
+otherwise a cache any `main` run could save, or a dependency's `postinstall`, runs with those rights.
 The action cannot see a job's permissions, so it never does this by itself: pass both inputs.
 
 ```yml
@@ -59,7 +57,7 @@ The action cannot see a job's permissions, so it never does this by itself: pass
     ignore-scripts: true
 ```
 
-No registry is set up by default, which is enough for trusted publishing to npm.
+No registry is set up by default; trusted publishing to npm needs none.
 To authenticate with a token, pass `registry-url` and set `NODE_AUTH_TOKEN` on the steps that need it:
 
 ```yml
