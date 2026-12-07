@@ -1,5 +1,20 @@
 # Changelog
 
+## [5.0.0](https://github.com/marcalexiei/github-actions/compare/v4.2.2...v5.0.0) (2026-12-07)
+
+
+### ⚠ BREAKING CHANGES
+
+* **pin-readme-version:** read the tag through the API, and drop the repository input ([#211](https://github.com/marcalexiei/github-actions/issues/211))
+* **setup-node-and-pnpm:** key the node_modules cache by the Node.js major, and accept a version, not a range ([#208](https://github.com/marcalexiei/github-actions/issues/208))
+
+### Bug Fixes
+
+* **check-needs:** retry an API call that fails with a server or network error ([#218](https://github.com/marcalexiei/github-actions/issues/218)) ([a2f7e59](https://github.com/marcalexiei/github-actions/commit/a2f7e59395ce7a072e93cd4c10c2959d95aa7ece))
+* **check-needs:** wait for the jobs a re-run of failed jobs carries over ([#206](https://github.com/marcalexiei/github-actions/issues/206)) ([a657349](https://github.com/marcalexiei/github-actions/commit/a657349c2ebef777390e72ec0423a093a120b92b))
+* **pin-readme-version:** read the tag through the API, and drop the repository input ([#211](https://github.com/marcalexiei/github-actions/issues/211)) ([ff50eac](https://github.com/marcalexiei/github-actions/commit/ff50eac98b5a3ddfc83527d1d15b7c08e70157a0))
+* **setup-node-and-pnpm:** key the node_modules cache by the Node.js major, and accept a version, not a range ([#208](https://github.com/marcalexiei/github-actions/issues/208)) ([b79fb73](https://github.com/marcalexiei/github-actions/commit/b79fb73de31d69396bc4f9d232c4ff3a285d3ac5))
+
 ## [4.2.2](https://github.com/marcalexiei/github-actions/compare/v4.2.1...v4.2.2) (2026-12-05)
 
 
