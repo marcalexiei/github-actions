@@ -68,10 +68,10 @@ runs:
         fi
         printf 'pnpm-version=%s\nnode=%s\n' "$pnpm" "$node" >> "$GITHUB_OUTPUT"
 
-        # While the cache restores: `Install Node.js and pnpm` waits for them.
+        # In the background, while node_modules restores.
         VERSION="$pnpm" NODE_SPEC="$node" bash "$GITHUB_ACTION_PATH/start-installs.sh"
 
-    # After a lockfile or package.json change, `pnpm install` only fetches what the older node_modules lacks.
+    # On a restore-key hit, `pnpm install` only fetches what the older node_modules lacks.
     - name: Restore node_modules
       id: deps
       if: ${{ steps.versions.outputs.deps-paths != '' }}
@@ -116,8 +116,7 @@ runs:
         [ "$IGNORE_SCRIPTS" != true ] || args+=(--ignore-scripts)
         pnpm install "${args[@]}"
 
-    # Before any later step writes into node_modules (e.g. `.vite`).
-    # Only on the default branch: pull requests can read its caches, but not each other's.
+    # Before later steps write into node_modules; only the default branch's caches reach every pull request.
     - name: Save node_modules
       if: ${{ steps.versions.outputs.deps-paths != '' && steps.deps.outputs.cache-hit != 'true' && inputs.save-cache == 'true' && github.ref_name == github.event.repository.default_branch }}
       uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

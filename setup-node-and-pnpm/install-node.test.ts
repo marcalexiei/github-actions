@@ -29,13 +29,13 @@ esac
 `,
   { mode: 0o755 },
 );
-// Git Bash's path converter, for the Windows branch: these paths need none.
+// Git Bash's path converter: these paths need no converting.
 writeFileSync(
   path.join(fakeBin, 'cygpath'),
   '#!/usr/bin/env bash\n[ "$1" = -w ] && shift\necho "$1"\n',
   { mode: 0o755 },
 );
-// Windows' tar.exe, under $SYSTEMROOT: logs its arguments and leaves a node.exe where -C points.
+// Windows' tar.exe: logs its arguments and leaves a node.exe where -C points.
 const systemRoot = path.join(dir, 'Windows');
 mkdirSync(path.join(systemRoot, 'System32'), { recursive: true });
 writeFileSync(

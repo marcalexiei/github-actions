@@ -1,5 +1,4 @@
-# Prints `<dir>/node_modules` for each project in pnpm-lock.yaml's `importers`.
-# pnpm 11+ lockfiles hold two documents, so a directory can print twice.
+# Prints each importer's `<dir>/node_modules`; pnpm 11+ lockfiles hold two documents, so a directory can print twice.
 /^importers:/ { in_importers = 1; next }
 /^[^ ]/ { in_importers = 0 }
 in_importers && /^  [^ ]/ {
