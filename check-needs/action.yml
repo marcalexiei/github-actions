@@ -18,35 +18,4 @@ runs:
       env:
         NEEDS: ${{ inputs.needs }}
         GH_TOKEN: ${{ inputs.token }}
-      run: |
-        if [ "$(jq 'length' <<< "${NEEDS}")" -eq 0 ]; then
-          echo "::error::needs is empty. Pass toJSON(needs) from a job that has needs."
-          exit 1
-        fi
-        errors="$(jq -r 'to_entries[] | select(.value.result != "success") | "\(.key): \(.value.result)"' <<< "${NEEDS}")"
-
-        # `needs` reports a matrix as `success` even when a leg was cancelled before it started.
-        if [ -z "${errors}" ]; then
-          # GITHUB_WORKFLOW_REF is `owner/repo/<path>@<ref>`.
-          ref="${GITHUB_WORKFLOW_REF%%@*}"
-          path="${ref#*/*/}"
-          repo="${ref%"/${path}"}"
-
-          workflow="${RUNNER_TEMP}/check-needs-workflow.json"
-          gh api -H 'Accept: application/vnd.github.raw+json' \
-            "repos/${repo}/contents/${path}?ref=${GITHUB_WORKFLOW_SHA}" \
-            | yq -o=json '.jobs' > "${workflow}"
-
-          report="$(
-            gh api --paginate --slurp \
-              "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/attempts/${GITHUB_RUN_ATTEMPT}/jobs?per_page=100" \
-              | jq -f "${GITHUB_ACTION_PATH}/check.jq" --slurpfile workflow "${workflow}"
-          )"
-          jq -r '.judged[] | "\(.name): \(.conclusion)"' <<< "${report}"
-          errors="$(jq -r '.errors[]' <<< "${report}")"
-        fi
-
-        if [ -n "${errors}" ]; then
-          echo "::error::${errors//$'\n'/$'\n'::error::}"
-          exit 1
-        fi
+      run: bash "${GITHUB_ACTION_PATH}/check.sh"

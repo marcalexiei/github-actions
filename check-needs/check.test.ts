@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, test } from 'node:test';
@@ -216,4 +216,167 @@ test('passes a job that a needed reusable workflow skipped', () => {
     ['docs'],
   );
   assert.deepEqual(errors, []);
+});
+
+const fakeBin = path.join(dir, 'bin');
+mkdirSync(fakeBin);
+// $FAKE_FAILS counts every call, the workflow file's included.
+writeFileSync(
+  path.join(fakeBin, 'gh'),
+  `#!/usr/bin/env bash
+echo "\${*: -1}" >> "$GH_LOG"
+if [ "$(wc -l < "$GH_LOG")" -le "$FAKE_FAILS" ]; then echo "$FAKE_ERROR" >&2; exit 1; fi
+case "\${*: -1}" in
+  */contents/*) cat "$FAKE_WORKFLOW" ;;
+  *)
+    n="$(grep -c /jobs "$GH_LOG")"
+    while [ ! -f "$FAKE_JOBS/$n.json" ]; do n=$((n - 1)); done
+    cat "$FAKE_JOBS/$n.json"
+    ;;
+esac
+`,
+  { mode: 0o755 },
+);
+// The workflow file is served as JSON, which is YAML too.
+writeFileSync(path.join(fakeBin, 'yq'), '#!/usr/bin/env bash\nexec jq "${@: -1}"\n', {
+  mode: 0o755,
+});
+writeFileSync(path.join(fakeBin, 'sleep'), '#!/usr/bin/env bash\necho "$1" >> "$SLEEP_LOG"\n', {
+  mode: 0o755,
+});
+
+interface GateOptions {
+  attempt: number;
+  /** What each jobs call lists; the last repeats. */
+  responses?: Array<Array<RunJob>>;
+  needs?: Record<string, string>;
+  /** How many API calls fail first, and with what. */
+  fails?: number;
+  error?: string;
+}
+
+interface Gate {
+  status: number | null;
+  stdout: string;
+  stderr: string;
+  /** Each API call's path, in order. */
+  calls: Array<string>;
+  sleeps: number;
+}
+
+let runs = 0;
+
+function gate(options: GateOptions): Gate {
+  runs += 1;
+  const work = path.join(dir, `run-${runs}`);
+  mkdirSync(path.join(work, 'jobs'), { recursive: true });
+  writeFileSync(path.join(work, 'workflow.json'), JSON.stringify({ jobs: workflow }));
+  writeFileSync(path.join(work, 'gh.log'), '');
+  writeFileSync(path.join(work, 'sleep.log'), '');
+  for (const [index, jobs] of (options.responses ?? []).entries()) {
+    writeFileSync(path.join(work, 'jobs', `${index + 1}.json`), JSON.stringify([{ jobs }]));
+  }
+  const needs = options.needs ?? { 'build-and-test': 'success', docs: 'success' };
+  const result = spawnSync('bash', [path.join(import.meta.dirname, 'check.sh')], {
+    encoding: 'utf8',
+    env: {
+      PATH: [fakeBin, process.env['PATH']].join(path.delimiter),
+      NEEDS: JSON.stringify(
+        Object.fromEntries(Object.entries(needs).map(([key, value]) => [key, { result: value }])),
+      ),
+      RUNNER_TEMP: work,
+      GITHUB_ACTION_PATH: import.meta.dirname,
+      GITHUB_WORKFLOW_REF: 'owner/repo/.github/workflows/ci.yml@refs/heads/main',
+      GITHUB_WORKFLOW_SHA: 'abc',
+      GITHUB_REPOSITORY: 'owner/repo',
+      GITHUB_RUN_ID: '1',
+      GITHUB_RUN_ATTEMPT: String(options.attempt),
+      GH_LOG: path.join(work, 'gh.log'),
+      SLEEP_LOG: path.join(work, 'sleep.log'),
+      FAKE_WORKFLOW: path.join(work, 'workflow.json'),
+      FAKE_JOBS: path.join(work, 'jobs'),
+      FAKE_FAILS: String(options.fails ?? 0),
+      FAKE_ERROR: options.error ?? '',
+    },
+  });
+  const lines = (file: string): Array<string> =>
+    readFileSync(path.join(work, file), 'utf8').split('\n').filter(Boolean);
+  return {
+    status: result.status,
+    stdout: result.stdout,
+    stderr: result.stderr,
+    calls: lines('gh.log'),
+    sleeps: lines('sleep.log').length,
+  };
+}
+
+test('judges the attempt it runs in', () => {
+  const { status, stdout, calls, sleeps } = gate({
+    attempt: 2,
+    responses: [
+      [
+        { name: 'Build and test 24 on macos-26', conclusion: 'success' },
+        { name: 'Docs site', conclusion: 'success' },
+        { name: 'CI OK', conclusion: null, status: 'in_progress' },
+      ],
+    ],
+  });
+  assert.equal(status, 0, stdout);
+  assert.deepEqual(calls, [
+    'repos/owner/repo/contents/.github/workflows/ci.yml?ref=abc',
+    'repos/owner/repo/actions/runs/1/attempts/2/jobs?per_page=100',
+  ]);
+  assert.equal(sleeps, 0);
+});
+
+test('retries an API call that fails with a server error', () => {
+  const { status, stdout, calls, sleeps } = gate({
+    attempt: 1,
+    responses: [[{ name: 'Docs site', conclusion: 'success' }]],
+    needs: { docs: 'success' },
+    fails: 2,
+    error: 'gh: HTTP 504',
+  });
+  assert.equal(status, 0, stdout);
+  assert.equal(calls.length, 4);
+  assert.equal(sleeps, 2);
+});
+
+test('gives up, naming the call, after three server errors', () => {
+  const { status, stderr, calls } = gate({
+    attempt: 1,
+    fails: 3,
+    error: 'gh: HTTP 502',
+  });
+  assert.equal(status, 1);
+  assert.equal(calls.length, 3);
+  assert.match(
+    stderr,
+    /^::error::gh api repos\/owner\/repo\/contents\/\.github\/workflows\/ci\.yml\?ref=abc failed: gh: HTTP 502$/m,
+  );
+});
+
+test('fails at once on an API error a retry will not clear', () => {
+  const { status, stderr, calls, sleeps } = gate({
+    attempt: 1,
+    fails: 1,
+    error: 'gh: Resource not accessible by integration (HTTP 403)',
+  });
+  assert.equal(status, 1);
+  assert.equal(calls.length, 1);
+  assert.equal(sleeps, 0);
+  assert.match(
+    stderr,
+    /^::error::gh api .+ failed: gh: Resource not accessible by integration \(HTTP 403\)$/m,
+  );
+});
+
+test('fails on a needed job that did not succeed, without calling the API', () => {
+  const { status, stdout, calls } = gate({
+    attempt: 1,
+    needs: { docs: 'failure' },
+  });
+  assert.equal(status, 1);
+  assert.match(stdout, /^::error::docs: failure$/m);
+  assert.deepEqual(calls, []);
 });
