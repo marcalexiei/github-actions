@@ -6,14 +6,14 @@ Sets up pnpm and Node.js and installs the dependencies, caching `node_modules`.
 
   ```yml
   - name: Install Dependencies
-    uses: marcalexiei/github-actions/setup-node-and-pnpm@ca12eedd13dfae68453cddabb907892cc76994a7 # v4.2.2
+    uses: marcalexiei/github-actions/setup-node-and-pnpm@202034e58f261f22076013cc79dac8aa57546b57 # v5.0.0
   ```
 
 - Explicit Node.js version:
 
   ```yml
   - name: Install Dependencies
-    uses: marcalexiei/github-actions/setup-node-and-pnpm@ca12eedd13dfae68453cddabb907892cc76994a7 # v4.2.2
+    uses: marcalexiei/github-actions/setup-node-and-pnpm@202034e58f261f22076013cc79dac8aa57546b57 # v5.0.0
     with:
       node-version: ${{ matrix.node }}
   ```
@@ -38,7 +38,7 @@ After a change to the lockfile or a `package.json` (anything but `version`), the
 
   ```yml
   - name: Install Dependencies
-    uses: marcalexiei/github-actions/setup-node-and-pnpm@ca12eedd13dfae68453cddabb907892cc76994a7 # v4.2.2
+    uses: marcalexiei/github-actions/setup-node-and-pnpm@202034e58f261f22076013cc79dac8aa57546b57 # v5.0.0
     with:
       save-cache: false
   ```
@@ -51,7 +51,7 @@ The action cannot see a job's permissions, so it never does this by itself: pass
 
 ```yml
 - name: Install Dependencies
-  uses: marcalexiei/github-actions/setup-node-and-pnpm@ca12eedd13dfae68453cddabb907892cc76994a7 # v4.2.2
+  uses: marcalexiei/github-actions/setup-node-and-pnpm@202034e58f261f22076013cc79dac8aa57546b57 # v5.0.0
   with:
     cache: false
     ignore-scripts: true
@@ -62,7 +62,7 @@ To authenticate with a token, pass `registry-url` and set `NODE_AUTH_TOKEN` on t
 
 ```yml
 - name: Install Dependencies
-  uses: marcalexiei/github-actions/setup-node-and-pnpm@ca12eedd13dfae68453cddabb907892cc76994a7 # v4.2.2
+  uses: marcalexiei/github-actions/setup-node-and-pnpm@202034e58f261f22076013cc79dac8aa57546b57 # v5.0.0
   with:
     registry-url: https://registry.npmjs.org
 

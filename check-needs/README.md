@@ -17,7 +17,7 @@ ci-ok:
     contents: read # required to read the workflow file
   steps:
     - name: Check needed jobs
-      uses: marcalexiei/github-actions/check-needs@ca12eedd13dfae68453cddabb907892cc76994a7 # v4.2.2
+      uses: marcalexiei/github-actions/check-needs@202034e58f261f22076013cc79dac8aa57546b57 # v5.0.0
       with:
         needs: ${{ toJSON(needs) }}
 ```
