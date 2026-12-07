@@ -24,8 +24,7 @@ jobs:
 
     timeout-minutes: 5
 
-    permissions:
-      contents: read # the app token, not GITHUB_TOKEN, does the writing
+    permissions: {} # the app token, not GITHUB_TOKEN, does all the work
 
     # release-please works through the API: nothing to check out.
     steps:
