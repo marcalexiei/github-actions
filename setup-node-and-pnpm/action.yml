@@ -3,7 +3,7 @@ description: Sets up pnpm and Node.js, and installs the dependencies, caching `n
 
 inputs:
   node-version:
-    description: 'The Node.js version. Defaults to `.nvmrc`'
+    description: 'The Node.js version: a major, minor or exact version such as `24`, `24.11` or `24.11.1`. Defaults to `.nvmrc`'
   save-cache:
     description: 'Save the cache on the default branch. Set to `false` in all but one of the parallel jobs sharing a lockfile'
     default: 'true'
@@ -41,15 +41,20 @@ runs:
         pnpm="${pm%%+*}"
         pnpm="${pnpm#pnpm@}"
 
-        node="${NODE_VERSION:-$(tr -d '[:space:]' < .nvmrc)}"
+        node="${NODE_VERSION:-$(tr -d '[:space:]' 2> /dev/null < .nvmrc || true)}"
         node="${node#v}"
+        if [[ ! "$node" =~ ^[0-9]+(\.[0-9]+){0,2}$ ]]; then
+          echo "::error::Set node-version, or .nvmrc, to a Node.js version such as 24, 24.11 or 24.11.1 (got: '$node')."
+          exit 1
+        fi
 
         # Not on Windows: tar does not round-trip pnpm's junctions.
         if [ "$RUNNER_OS" != Windows ] && [ "$CACHE" != false ]; then
           # Mid-key, so the default restore key never matches an install without scripts.
           deps=deps
           [ "$IGNORE_SCRIPTS" != true ] || deps+=-noscripts
-          key="$RUNNER_OS-$RUNNER_ARCH-$deps-node$node-pnpm@$pnpm"
+          # Native addons are built per major, so a new minor or patch reuses the cache.
+          key="$RUNNER_OS-$RUNNER_ARCH-$deps-node${node%%.*}-pnpm@$pnpm"
           paths="$(awk -f "$GITHUB_ACTION_PATH/importers.awk" pnpm-lock.yaml | sort -u)"
           # A hit skips `pnpm install`, so a change to anything in a package.json but its version has to miss.
           hash="$({
@@ -77,7 +82,7 @@ runs:
         restore-keys: ${{ steps.versions.outputs.deps-restore-key }}
 
     # Not pnpm/setup: it saves a cache in every job, which parallel jobs race for.
-    # Node.js too: actions/setup-node re-downloads a range's latest release on every run, and copies what it extracts.
+    # Node.js too: actions/setup-node re-downloads a major's or minor's latest release on every run, and copies what it extracts.
     - name: Install Node.js and pnpm
       id: installs
       shell: bash
