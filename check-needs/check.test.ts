@@ -28,12 +28,11 @@ function check(
 ): { judged: Array<string>; errors: Array<string> } {
   const workflow = path.join(dir, 'workflow.json');
   writeFileSync(workflow, JSON.stringify(workflowJobs));
-  const pages = [{ jobs: runJobs }];
   const result = spawnSync(
     'jq',
     ['-c', '-f', path.join(import.meta.dirname, 'check.jq'), '--slurpfile', 'workflow', workflow],
     {
-      input: JSON.stringify(pages),
+      input: JSON.stringify(runJobs),
       encoding: 'utf8',
       env: {
         ...process.env,
@@ -245,10 +244,17 @@ writeFileSync(path.join(fakeBin, 'sleep'), '#!/usr/bin/env bash\necho "$1" >> "$
   mode: 0o755,
 });
 
+type AttemptJob = RunJob & { run_attempt: number };
+
+/** The jobs an attempt lists. */
+function attempt(number: number, jobs: Array<RunJob>): Array<AttemptJob> {
+  return jobs.map((job) => ({ ...job, run_attempt: number }));
+}
+
 interface GateOptions {
   attempt: number;
-  /** What each jobs call lists; the last repeats. */
-  responses?: Array<Array<RunJob>>;
+  /** What each jobs call lists, across all attempts; the last repeats. */
+  responses?: Array<Array<AttemptJob>>;
   needs?: Record<string, string>;
   /** How many API calls fail first, and with what. */
   fails?: number;
@@ -310,29 +316,102 @@ function gate(options: GateOptions): Gate {
   };
 }
 
-test('judges the attempt it runs in', () => {
+const firstAttempt = attempt(1, [
+  { name: 'Build and test 24 on macos-26', conclusion: 'failure' },
+  { name: 'Build and test 26 on macos-26', conclusion: 'success' },
+  { name: 'Docs site', conclusion: 'success' },
+  { name: 'CI OK', conclusion: 'failure' },
+]);
+
+test('judges a first attempt without waiting', () => {
   const { status, stdout, calls, sleeps } = gate({
-    attempt: 2,
+    attempt: 1,
     responses: [
-      [
+      attempt(1, [
         { name: 'Build and test 24 on macos-26', conclusion: 'success' },
         { name: 'Docs site', conclusion: 'success' },
         { name: 'CI OK', conclusion: null, status: 'in_progress' },
-      ],
+      ]),
     ],
   });
   assert.equal(status, 0, stdout);
   assert.deepEqual(calls, [
     'repos/owner/repo/contents/.github/workflows/ci.yml?ref=abc',
-    'repos/owner/repo/actions/runs/1/attempts/2/jobs?per_page=100',
+    'repos/owner/repo/actions/runs/1/jobs?filter=all&per_page=100',
   ]);
   assert.equal(sleeps, 0);
+});
+
+test('waits for the jobs a re-run carries over, then judges its own attempt', () => {
+  const rerun = attempt(2, [
+    { name: 'CI OK', conclusion: null, status: 'in_progress' },
+    { name: 'Build and test 24 on macos-26', conclusion: 'success' },
+  ]);
+  const leg = attempt(2, [{ name: 'Build and test 26 on macos-26', conclusion: 'success' }]);
+  const docs = attempt(2, [{ name: 'Docs site', conclusion: 'success' }]);
+  const { status, stdout, calls, sleeps } = gate({
+    attempt: 2,
+    responses: [
+      [...firstAttempt, ...rerun],
+      [...firstAttempt, ...rerun, ...leg],
+      [...firstAttempt, ...rerun, ...leg, ...docs],
+    ],
+  });
+  assert.equal(status, 0, stdout);
+  assert.equal(calls.length, 4);
+  assert.equal(sleeps, 2);
+  assert.match(stdout, /^Docs site: success$/m);
+});
+
+test('fails on a cancelled leg that a re-run of another job carries over late', () => {
+  const first = attempt(1, [
+    { name: 'Build and test 24 on macos-26', conclusion: 'failure' },
+    { name: 'Build and test 26 on macos-26', conclusion: 'cancelled' },
+    { name: 'Docs site', conclusion: 'success' },
+  ]);
+  const rerun = attempt(2, [{ name: 'Build and test 24 on macos-26', conclusion: 'success' }]);
+  const { status, stdout } = gate({
+    attempt: 2,
+    responses: [
+      [...first, ...rerun],
+      [
+        ...first,
+        ...rerun,
+        ...attempt(2, [
+          { name: 'Build and test 26 on macos-26', conclusion: 'cancelled' },
+          { name: 'Docs site', conclusion: 'success' },
+        ]),
+      ],
+    ],
+  });
+  assert.equal(status, 1);
+  assert.match(stdout, /^::error::Build and test 26 on macos-26: cancelled$/m);
+});
+
+test('judges its own attempt alone once a job an earlier attempt ran never shows up', () => {
+  const regenerated = attempt(2, [
+    { name: 'Build and test 26 on macos-26', conclusion: 'success' },
+    { name: 'Build and test 28 on macos-26', conclusion: 'success' },
+    { name: 'Docs site', conclusion: 'success' },
+    { name: 'CI OK', conclusion: null, status: 'in_progress' },
+  ]);
+  const { status, stdout, sleeps } = gate({
+    attempt: 2,
+    responses: [[...firstAttempt, ...regenerated]],
+  });
+  assert.equal(status, 0, stdout);
+  assert.equal(sleeps, 11);
+  assert.match(
+    stdout,
+    /^::warning::Build and test 24 on macos-26 ran in an earlier attempt, but this one does not list it$/m,
+  );
+  assert.doesNotMatch(stdout, /24 on macos-26: failure/);
 });
 
 test('retries an API call that fails with a server error', () => {
   const { status, stdout, calls, sleeps } = gate({
     attempt: 1,
-    responses: [[{ name: 'Docs site', conclusion: 'success' }]],
+    responses: [attempt(1, [{ name: 'Docs site', conclusion: 'success' }])],
     needs: { docs: 'success' },
     fails: 2,
     error: 'gh: HTTP 504',
