@@ -1,0 +1,30 @@
+name: Tag approved releases
+description: 'Tags each version approved on npm at the commit its provenance names, and creates its GitHub release. Run it after actions/checkout with `fetch-depth: 0`.'
+
+inputs:
+  token:
+    description: 'Token creating the tags and releases: it needs `contents: write`'
+    required: true
+  dry-run:
+    description: 'List what would be tagged, and create nothing'
+    default: 'false'
+
+outputs:
+  published:
+    description: '`true` when a version was tagged'
+    value: ${{ steps.tag.outputs.published }}
+  published-packages:
+    description: 'The tagged versions, as `[{"name","version"}]`, the shape of changesets/action'
+    value: ${{ steps.tag.outputs.published-packages }}
+
+runs:
+  using: composite
+
+  steps:
+    - name: Tag the approved versions
+      id: tag
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        DRY_RUN: ${{ inputs.dry-run }}
+      run: bash "${GITHUB_ACTION_PATH}/tag.sh"
