@@ -1,4 +1,4 @@
-name: Tag approved releases
+name: Tag approved Changesets releases
 description: 'Tags each version approved on npm at the commit its provenance names, and creates its GitHub release. Run it after actions/checkout with `fetch-depth: 0`.'
 
 inputs:

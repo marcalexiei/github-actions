@@ -14,7 +14,7 @@ interface GhCall {
 }
 
 const script = path.join(import.meta.dirname, 'tag.sh');
-const root = mkdtempSync(path.join(tmpdir(), 'tag-approved-releases-'));
+const root = mkdtempSync(path.join(tmpdir(), 'tag-approved-changeset-releases-'));
 const bin = path.join(root, 'bin');
 const ghLog = path.join(root, 'gh.jsonl');
 const outputFile = path.join(root, 'output');

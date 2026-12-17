@@ -1,4 +1,4 @@
-# `tag-approved-releases`
+# `tag-approved-changeset-releases`
 
 For a monorepo released with Changesets and [staged publishing](https://docs.npmjs.com/staged-publishing): run it after approving the staged versions on npm.
 It tags each approved version `<name>@<version>` at the commit its npm provenance names, and creates its GitHub release from that commit's `CHANGELOG.md`.
@@ -26,7 +26,7 @@ jobs:
 
       - name: Tag the approved versions
         id: tag
-        uses: marcalexiei/github-actions/tag-approved-releases@202034e58f261f22076013cc79dac8aa57546b57 # v5.0.0
+        uses: marcalexiei/github-actions/tag-approved-changeset-releases@202034e58f261f22076013cc79dac8aa57546b57 # v5.0.0
         with:
           token: ${{ github.token }}
 ```
