@@ -1,0 +1,51 @@
+# `changeset-tag-approved-releases`
+
+For a Changesets monorepo that uses npm [staged publishing](https://docs.npmjs.com/staged-publishing).
+Run it after you approve the staged versions on npm.
+For each approved version, it creates the tag `<name>@<version>` and a GitHub release.
+The tag goes on the commit that npm says the package was built from.
+
+```yml
+on:
+  workflow_dispatch:
+
+jobs:
+  tag:
+    name: Tag
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      contents: write # creates the tags and releases
+    outputs:
+      published: ${{ steps.tag.outputs.published }}
+      published-packages: ${{ steps.tag.outputs.published-packages }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # needs the tags and the full history
+
+      - name: Tag the approved versions
+        id: tag
+        uses: marcalexiei/github-actions/changeset-tag-approved-releases@202034e58f261f22076013cc79dac8aa57546b57 # v5.0.0
+        with:
+          token: ${{ github.token }}
+```
+
+Why not `changeset git-tag`?
+It also tags versions that are not approved yet.
+And changesets/action puts the tag on the current commit, which is wrong if something was merged after the release.
+
+- It reads every tracked `package.json` that is not `private`. A test fixture with a name and a version must be `private`.
+- It creates nothing and fails when a version:
+  - is not approved yet;
+  - has no npm provenance;
+  - was built in another repository, or from a commit that is not on this branch;
+  - has no entry in `CHANGELOG.md`.
+- A version published before you started using it has no provenance: tag it by hand.
+- If one release fails, it still creates the others, then fails. Run it again to retry.
+  A job that reads the outputs should use `if: ${{ !cancelled() && needs.tag.outputs.published == 'true' }}`.
+- `dry-run: true` only prints what it would do.
+- `published-packages` has the same format as in changesets/action.
+- It needs `git`, `jq`, `curl` and `gh`. GitHub's Ubuntu runners have them.
