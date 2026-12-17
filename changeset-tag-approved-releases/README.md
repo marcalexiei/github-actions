@@ -28,7 +28,7 @@ jobs:
 
       - name: Tag the approved versions
         id: tag
-        uses: marcalexiei/github-actions/changeset-tag-approved-releases@202034e58f261f22076013cc79dac8aa57546b57 # v5.0.0
+        uses: marcalexiei/github-actions/changeset-tag-approved-releases@0fd05072642e9e5a0048c3ea46a678481ef4d847 # v5.1.0
         with:
           token: ${{ github.token }}
 ```
