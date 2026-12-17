@@ -1,20 +1,20 @@
 name: Changeset tag approved releases
-description: 'Tags each version approved on npm at the commit its provenance names, and creates its GitHub release. Run it after actions/checkout with `fetch-depth: 0`.'
+description: 'Creates a tag and a GitHub release for each version approved on npm, on the commit it was built from. Needs actions/checkout with `fetch-depth: 0`.'
 
 inputs:
   token:
-    description: 'Token creating the tags and releases: it needs `contents: write`'
+    description: 'Token that creates the tags and releases. Needs `contents: write`'
     required: true
   dry-run:
-    description: 'List what would be tagged, and create nothing'
+    description: 'Only print what it would do'
     default: 'false'
 
 outputs:
   published:
-    description: '`true` when a version was tagged'
+    description: '`true` when it created a release'
     value: ${{ steps.tag.outputs.published }}
   published-packages:
-    description: 'The tagged versions, as `[{"name","version"}]`, the shape of changesets/action'
+    description: 'The released versions, as `[{"name","version"}]`, like changesets/action'
     value: ${{ steps.tag.outputs.published-packages }}
 
 runs:

@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# Tags each version approved on npm at the commit its provenance names, and creates its GitHub release.
-# Tags nothing while one is still staged, or when its published commit cannot be trusted.
+# Creates a tag and a GitHub release for each version approved on npm, on the commit it was built from.
 set -euo pipefail
 
 registry="${NPM_REGISTRY:-https://registry.npmjs.org}"
@@ -21,14 +20,13 @@ if [ "$(git rev-parse --is-shallow-repository)" = true ]; then
   exit 1
 fi
 
-# Prints the HTTP status, `000` when there is no answer; the body goes to $2.
+# Prints the HTTP status (`000` if no answer) and saves the body to $2.
 npm_get() {
   curl --silent --show-error --retry 2 --retry-all-errors --max-time 30 \
     --output "$2" --write-out '%{http_code}' "${registry}/$1" || true
 }
 
-# pnpm sends no `gitHead`, so the commit is read from the SLSA provenance, with the repository it was built in.
-# Prints `<commit> <repository>`, nothing when there is no provenance, and fails on any other answer.
+# Prints `<commit> <repository>` from the npm provenance, or nothing if there is none.
 provenance() {
   local body="${work}/attestations.json" status
   status="$(npm_get "-/npm/v1/attestations/$1" "${body}")"
@@ -44,8 +42,8 @@ provenance() {
     "${body}"
 }
 
-# The section under `## <version>`, as changesets/action puts it in a release.
-# awk reads to the end: exiting early would fail `git show` with SIGPIPE under pipefail.
+# Prints the `## <version>` section of the changelog, like changesets/action.
+# awk reads all the input: stopping early breaks `git show` (SIGPIPE).
 changelog_entry() {
   git show "$1:$2/CHANGELOG.md" 2> /dev/null | awk -v heading="## $3" '
     { sub(/\r$/, "") }
@@ -84,7 +82,7 @@ while IFS= read -r -d '' manifest; do
   built_in=
   read -r commit built_in <<< "${found}" || true
   dir="$(dirname "${manifest}")"
-  # The registry's answer is not signature-checked, so the commit must look like one and come from this repository.
+  # The signature is not checked, so check the commit carefully.
   if ! [[ "${commit}" =~ ^[0-9a-f]{40}$ ]]; then
     problems+=("${tag} has no provenance naming a commit: tag it by hand")
   elif [ "${built_in}" != "${repository_url}" ]; then
@@ -105,10 +103,10 @@ if [ "${#problems[@]}" -gt 0 ]; then
   exit 1
 fi
 
-# A failed release does not stop the others, so the outputs still name every one created.
+# If one release fails, create the others and fail at the end.
 packages='[]'
 failed=0
-# Bash 3.2, as on macOS, takes an empty array under `set -u` for unset.
+# Safe with an empty array in bash 3.2 (macOS).
 for index in ${releases[@]+"${!releases[@]}"}; do
   read -r tag commit name version <<< "${releases[${index}]}"
   if [ "${DRY_RUN:-false}" = true ]; then

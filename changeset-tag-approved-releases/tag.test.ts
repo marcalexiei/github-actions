@@ -13,9 +13,9 @@ interface GhCall {
   notes: string;
 }
 
-/** How the stub registry answers for one version. */
+/** What the fake registry answers for one version. */
 interface Published {
-  /** The commit its provenance names; `null` for a version without provenance. */
+  /** The commit in the provenance, or `null` for no provenance. */
   commit: string | null;
   repository?: string;
   status?: number;
@@ -80,7 +80,7 @@ before(async () => {
   registryUrl = `http://127.0.0.1:${String((server.address() as AddressInfo).port)}`;
 
   mkdirSync(bin);
-  // Fails for the tag named in GH_FAIL, as a rate limit would.
+  // Fails for the tag in GH_FAIL.
   writeFileSync(
     path.join(bin, 'gh'),
     `#!/usr/bin/env bash
@@ -133,7 +133,7 @@ const changelog = `# @scope/a
 - First.
 `;
 
-/** The release commit of `@scope/a@1.1.0`, and the one merged after it. */
+/** The release commit of `@scope/a@1.1.0`, and a later commit. */
 let release = '';
 let later = '';
 
@@ -194,7 +194,7 @@ async function run(env: Record<string, string> = {}): Promise<{
   return { code, stdout, calls, output: readFileSync(outputFile, 'utf8') };
 }
 
-/** Adds the unscoped package `b` at 2.0.0 with its changelog, and returns its release commit. */
+/** Adds package `b@2.0.0` and returns its commit. */
 function releaseB(): string {
   write('packages/b/package.json', { name: 'b', version: '2.0.0' });
   write('packages/b/CHANGELOG.md', '# b\n\n## 2.0.0\n\n- B.\n');
