@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.1.0](https://github.com/marcalexiei/github-actions/compare/v5.0.0...v5.1.0) (2026-12-17)
+
+
+### Features
+
+* **changeset-tag-approved-releases:** tag each version approved on npm at the commit it was built from ([#221](https://github.com/marcalexiei/github-actions/issues/221)) ([2b9f343](https://github.com/marcalexiei/github-actions/commit/2b9f343b2760002cd480c8f27967185dab3b88ed))
+
 ## [5.0.0](https://github.com/marcalexiei/github-actions/compare/v4.2.2...v5.0.0) (2026-12-07)
 
 
