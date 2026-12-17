@@ -12,7 +12,7 @@ github-actions-audit:
     contents: read # required to check out the repository
   steps:
     - name: Audit GitHub Actions
-      uses: marcalexiei/github-actions/audit-github-actions@202034e58f261f22076013cc79dac8aa57546b57 # v5.0.0
+      uses: marcalexiei/github-actions/audit-github-actions@0fd05072642e9e5a0048c3ea46a678481ef4d847 # v5.1.0
 ```
 
 - Give it a job of its own: its checkout wipes what earlier steps left in the workspace.
