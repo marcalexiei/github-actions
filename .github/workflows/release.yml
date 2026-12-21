@@ -18,7 +18,9 @@ defaults:
 jobs:
   release:
     name: Release
-    environment: release
+    environment:
+      name: release
+      deployment: false
 
     runs-on: ubuntu-26.04
 
