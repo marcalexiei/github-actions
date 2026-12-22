@@ -43,7 +43,7 @@ jobs:
         run: 'true'
 
   # The shape under test: GitHub names its legs `unnamed (…)`.
-  # jactionlint ignore=anonymous-definition
+  # arbitre ignore=anonymous-definition
   unnamed:
     runs-on: ubuntu-26.04
     timeout-minutes: 1
@@ -73,7 +73,7 @@ jobs:
       - name: Succeed
         run: 'true'
 
-  # jactionlint ignore=anonymous-definition
+  # arbitre ignore=anonymous-definition
   unnamed-object:
     runs-on: ubuntu-26.04
     timeout-minutes: 1

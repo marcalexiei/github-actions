@@ -11,5 +11,5 @@ Shared Github Actions utilities across marcalexiei account
 - [`setup-node-and-pnpm`](setup-node-and-pnpm/README.md): sets up pnpm and Node.js, and installs the dependencies with `node_modules` cached
 - [`pin-readme-version`](pin-readme-version/README.md): points the `uses:` lines in a README at the commit a release tag was cut from
 - [`check-needs`](check-needs/README.md): a gate job that fails unless every needed job succeeded, counting each matrix leg on its own
-- [`audit-github-actions`](audit-github-actions/README.md): runs zizmor and jactionlint, on a pull request only when the workflows changed
+- [`audit-github-actions`](audit-github-actions/README.md): runs zizmor and arbitre, on a pull request only when the workflows changed
 - [`changeset-tag-approved-releases`](changeset-tag-approved-releases/README.md): creates a tag and a GitHub release for each version approved on npm

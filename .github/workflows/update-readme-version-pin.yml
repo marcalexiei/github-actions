@@ -69,7 +69,7 @@ jobs:
           files: README.md ./*/README.md
 
       # `chore`, not `docs`: release-please would list it in the next changelog.
-      # jactionlint ignore=superfluous-actions
+      # arbitre ignore=superfluous-actions
       - name: Create Pull Request if the README changed
         id: create_pr
         uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
