@@ -1,5 +1,5 @@
 name: Audit GitHub Actions
-description: Checks out the repository and runs zizmor and jactionlint. On a pull request, only when the given paths changed.
+description: Checks out the repository and runs zizmor and arbitre. On a pull request, only when the given paths changed.
 
 inputs:
   paths:
@@ -37,9 +37,9 @@ runs:
         advanced-security: false
         annotations: true
 
-    - name: Run jactionlint
+    - name: Run arbitre
       # Still runs when zizmor fails, so one run reports both.
       if: ${{ !cancelled() && steps.changes.outputs.audit == 'true' }}
-      uses: jdx/jactionlint@1342457921f4894b882889c5beaa42ff39d417e4 # v2.7.0
+      uses: jdx/arbitre@e96132ce6c8d7f0053b56b652f86d8b5ae3e8ef5 # v3.1.0
       with:
         online: strict # a lookup it cannot make fails the job instead of being skipped
