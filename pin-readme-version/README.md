@@ -11,7 +11,7 @@ Run it in a workflow triggered by a published release.
     persist-credentials: false
 
 - name: Pin the examples
-  uses: marcalexiei/github-actions/pin-readme-version@0fd05072642e9e5a0048c3ea46a678481ef4d847 # v5.1.0
+  uses: marcalexiei/github-actions/pin-readme-version@f19f1e45598d20d762f7b3f1d2df341989616897 # v5.2.0
   with:
     tag: ${{ github.event.release.tag_name }}
 ```
