@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.2.0](https://github.com/marcalexiei/github-actions/compare/v5.1.0...v5.2.0) (2026-12-22)
+
+
+### Features
+
+* **audit-github-actions:** run arbitre, the new name of jactionlint ([#226](https://github.com/marcalexiei/github-actions/issues/226)) ([e5ddfce](https://github.com/marcalexiei/github-actions/commit/e5ddfce659f49a6aa70f5cc11d7b697daaa22db9))
+
 ## [5.1.0](https://github.com/marcalexiei/github-actions/compare/v5.0.0...v5.1.0) (2026-12-17)
 
 
