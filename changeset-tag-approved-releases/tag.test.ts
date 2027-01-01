@@ -15,8 +15,8 @@ interface GhCall {
 
 /** What the fake registry answers for one version. */
 interface Published {
-  /** The commit in the provenance, or `null` for no provenance. */
-  commit: string | null;
+  /** The commit in the provenance. */
+  commit: string;
   repository?: string;
   status?: number;
   attestationStatus?: number;
@@ -45,10 +45,6 @@ const server = createServer((request, response) => {
   }
   if (published.attestationStatus !== undefined) {
     response.writeHead(published.attestationStatus).end('{}');
-    return;
-  }
-  if (published.commit === null) {
-    response.writeHead(404).end('{}');
     return;
   }
   const predicate = {
@@ -133,13 +129,12 @@ const changelog = `# @scope/a
 - First.
 `;
 
-/** The release commit of `@scope/a@1.1.0`, and a later commit. */
+/** The release commit of `@scope/a@1.1.0`, which is not HEAD. */
 let release = '';
-let later = '';
 
 beforeEach(() => {
   registry = new Map();
-  rmSync(ghLog, { force: true });
+  writeFileSync(ghLog, '');
   writeFileSync(outputFile, '');
   repo = mkdtempSync(path.join(root, 'repo-'));
   git('init', '--quiet', '--initial-branch=main');
@@ -153,7 +148,7 @@ beforeEach(() => {
   write('site/package.json', { name: 'site', private: true });
   release = commit('chore: release');
   write('README.md', 'after the release');
-  later = commit('docs: merged after the release');
+  commit('docs: merged after the release');
 });
 
 async function run(env: Record<string, string> = {}): Promise<{
@@ -182,15 +177,10 @@ async function run(env: Record<string, string> = {}): Promise<{
     stdout += chunk.toString();
   });
   const [code] = (await once(child, 'close')) as [number | null];
-  let calls: Array<GhCall> = [];
-  try {
-    calls = readFileSync(ghLog, 'utf8')
-      .trim()
-      .split('\n')
-      .map((line) => JSON.parse(line) as GhCall);
-  } catch {
-    // No release was created.
-  }
+  const calls = readFileSync(ghLog, 'utf8')
+    .split('\n')
+    .filter(Boolean)
+    .map((line) => JSON.parse(line) as GhCall);
   return { code, stdout, calls, output: readFileSync(outputFile, 'utf8') };
 }
 
@@ -205,7 +195,6 @@ test('tags the only public package v<version>, at its published commit and not a
   registry.set('@scope/a@1.1.0', { commit: release });
   const { code, calls, output } = await run();
   assert.equal(code, 0);
-  assert.notEqual(release, later);
   assert.equal(calls.length, 1);
   assert.match(
     calls[0]?.args ?? '',
@@ -299,10 +288,13 @@ test('tags nothing while a version is still staged', async () => {
 });
 
 test('tags nothing when a version has no provenance', async () => {
-  registry.set('@scope/a@1.1.0', { commit: null });
+  registry.set('@scope/a@1.1.0', { commit: release, attestationStatus: 404 });
   const { code, stdout, calls } = await run();
   assert.equal(code, 1);
-  assert.match(stdout, /@scope\/a@1\.1\.0 has no provenance naming a commit/);
+  assert.match(
+    stdout,
+    /@scope\/a@1\.1\.0 has no provenance naming a commit: create the tag v1\.1\.0 by hand/,
+  );
   assert.deepEqual(calls, []);
 });
 
@@ -372,7 +364,7 @@ test('fails on an attestation error rather than reading it as no provenance', as
   const { code, stdout, calls } = await run();
   assert.equal(code, 1);
   assert.match(stdout, /npm answered 503 for its attestations/);
-  assert.doesNotMatch(stdout, /tag it by hand/);
+  assert.doesNotMatch(stdout, /by hand/);
   assert.deepEqual(calls, []);
 });
 
