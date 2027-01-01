@@ -201,7 +201,7 @@ function releaseB(): string {
   return commit('chore: release b');
 }
 
-test('tags an approved version at its published commit, not at HEAD', async () => {
+test('tags the only public package v<version>, at its published commit and not at HEAD', async () => {
   registry.set('@scope/a@1.1.0', { commit: release });
   const { code, calls, output } = await run();
   assert.equal(code, 0);
@@ -210,7 +210,7 @@ test('tags an approved version at its published commit, not at HEAD', async () =
   assert.match(
     calls[0]?.args ?? '',
     new RegExp(
-      `^release create @scope/a@1\\.1\\.0 --repo owner/repo --target ${release} --title @scope/a@1\\.1\\.0 --notes-file `,
+      `^release create v1\\.1\\.0 --repo owner/repo --target ${release} --title v1\\.1\\.0 --notes-file `,
     ),
   );
   assert.equal(calls[0]?.notes, '### Minor Changes\n\n- Something new.');
@@ -220,7 +220,7 @@ test('tags an approved version at its published commit, not at HEAD', async () =
   );
 });
 
-test('releases several packages in one run, each with its own notes', async () => {
+test('tags several packages <name>@<version>, each with its own notes', async () => {
   const released = releaseB();
   registry.set('@scope/a@1.1.0', { commit: release });
   registry.set('b@2.0.0', { commit: released });
@@ -262,11 +262,31 @@ test('reads a changelog with CRLF line endings', async () => {
 });
 
 test('skips a tagged version and every private package', async () => {
-  git('tag', '@scope/a@1.1.0', release);
+  git('tag', 'v1.1.0', release);
   const { code, calls, output } = await run();
   assert.equal(code, 0);
   assert.deepEqual(calls, []);
   assert.equal(output, 'published=false\npublished-packages=[]\n');
+});
+
+test('skips the only public package when an older release tagged it <name>@<version>', async () => {
+  git('tag', '@scope/a@1.1.0', release);
+  const { code, calls } = await run();
+  assert.equal(code, 0);
+  assert.deepEqual(calls, []);
+});
+
+test('does not take v<version> for the tag of one of several packages', async () => {
+  const released = releaseB();
+  git('tag', '@scope/a@1.1.0', release);
+  git('tag', 'v2.0.0', released);
+  registry.set('b@2.0.0', { commit: released });
+  const { code, calls } = await run();
+  assert.equal(code, 0);
+  assert.deepEqual(
+    calls.map((call) => call.args.split(' ')[2]),
+    ['b@2.0.0'],
+  );
 });
 
 test('tags nothing while a version is still staged', async () => {
@@ -384,7 +404,7 @@ test('creates nothing on a dry run', async () => {
   registry.set('@scope/a@1.1.0', { commit: release });
   const { code, stdout, calls, output } = await run({ DRY_RUN: 'true' });
   assert.equal(code, 0);
-  assert.match(stdout, new RegExp(`Would tag @scope/a@1\\.1\\.0 at ${release}`));
+  assert.match(stdout, new RegExp(`Would tag v1\\.1\\.0 at ${release}`));
   assert.deepEqual(calls, []);
   assert.equal(output, 'published=false\npublished-packages=[]\n');
 });

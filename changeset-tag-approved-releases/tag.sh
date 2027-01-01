@@ -62,41 +62,53 @@ problems=()
 releases=()
 tags="$(git tag --list)"
 
+public_packages=()
 while IFS= read -r -d '' manifest; do
   read -r name version < <(jq -r 'select(.private != true and .name and .version) | "\(.name) \(.version)"' "${manifest}") || continue
-  tag="${name}@${version}"
-  grep -qxF "${tag}" <<< "${tags}" && continue
+  public_packages+=("${name} ${version} ${manifest}")
+done < <(git ls-files -z -- 'package.json' '*/package.json')
+
+for package in ${public_packages[@]+"${public_packages[@]}"}; do
+  read -r name version manifest <<< "${package}"
+  spec="${name}@${version}"
+  # Also for a single package: older releases may carry its name.
+  grep -qxF "${spec}" <<< "${tags}" && continue
+  tag="${spec}"
+  if [ "${#public_packages[@]}" -eq 1 ]; then
+    tag="v${version}"
+    grep -qxF "${tag}" <<< "${tags}" && continue
+  fi
 
   status="$(npm_get "${name}/${version}" "${work}/version.json")"
   if [ "${status}" = 404 ]; then
-    problems+=("${tag} is not on npm yet: approve it, then run this again")
+    problems+=("${spec} is not on npm yet: approve it, then run this again")
     continue
   fi
   if [ "${status}" != 200 ]; then
-    echo "::error::${tag}: npm answered ${status}"
+    echo "::error::${spec}: npm answered ${status}"
     exit 1
   fi
 
-  found="$(provenance "${tag}")"
+  found="$(provenance "${spec}")"
   commit=
   built_in=
   read -r commit built_in <<< "${found}" || true
   dir="$(dirname "${manifest}")"
   # The signature is not checked, so check the commit carefully.
   if ! [[ "${commit}" =~ ^[0-9a-f]{40}$ ]]; then
-    problems+=("${tag} has no provenance naming a commit: tag it by hand")
+    problems+=("${spec} has no provenance naming a commit: tag it by hand")
   elif [ "${built_in}" != "${repository_url}" ]; then
-    problems+=("${tag} was built in '${built_in}', not ${repository_url}")
+    problems+=("${spec} was built in '${built_in}', not ${repository_url}")
   elif ! git merge-base --is-ancestor "${commit}" HEAD 2> /dev/null; then
-    problems+=("${tag} was published from ${commit}, which is not on this branch")
+    problems+=("${spec} was published from ${commit}, which is not on this branch")
   elif [ "$(git show "${commit}:${manifest}" 2> /dev/null | jq -r '.version // empty')" != "${version}" ]; then
-    problems+=("${tag} was published from ${commit}, where ${manifest} is not at ${version}")
+    problems+=("${spec} was published from ${commit}, where ${manifest} is not at ${version}")
   elif ! changelog_entry "${commit}" "${dir}" "${version}" > "${work}/${#releases[@]}.md"; then
-    problems+=("${tag}: ${dir}/CHANGELOG.md has no ${version} entry at ${commit}")
+    problems+=("${spec}: ${dir}/CHANGELOG.md has no ${version} entry at ${commit}")
   else
     releases+=("${tag} ${commit} ${name} ${version}")
   fi
-done < <(git ls-files -z -- 'package.json' '*/package.json')
+done
 
 if [ "${#problems[@]}" -gt 0 ]; then
   printf '::error::%s\n' "Nothing was tagged:" "${problems[@]}"

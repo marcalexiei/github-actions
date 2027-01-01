@@ -1,8 +1,9 @@
 # `changeset-tag-approved-releases`
 
-For a Changesets monorepo that uses npm [staged publishing](https://docs.npmjs.com/staged-publishing).
+For a Changesets repository that uses npm [staged publishing](https://docs.npmjs.com/staged-publishing).
 Run it after you approve the staged versions on npm.
-For each approved version, it creates the tag `<name>@<version>` and a GitHub release.
+For each approved version, it creates a tag and a GitHub release:
+`v<version>` if the repository has one public package, `<name>@<version>` if it has more.
 The tag goes on the commit that npm says the package was built from.
 
 ```yml
