@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.3.0](https://github.com/marcalexiei/github-actions/compare/v5.2.0...v5.3.0) (2027-01-01)
+
+
+### Features
+
+* **changeset-tag-approved-releases:** tag v&lt;version&gt; when there is one public package ([#240](https://github.com/marcalexiei/github-actions/issues/240)) ([53cd61f](https://github.com/marcalexiei/github-actions/commit/53cd61f9fb8c617811d9f110fd8b1b76091d5386))
+
 ## [5.2.0](https://github.com/marcalexiei/github-actions/compare/v5.1.0...v5.2.0) (2026-12-22)
 
 
