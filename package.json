@@ -11,10 +11,10 @@
     "test": "node --test '*/*.test.ts'"
   },
   "devDependencies": {
-    "@marcalexiei/oxfmt-config": "2.0.1",
+    "@marcalexiei/oxfmt-config": "2.0.2",
     "@marcalexiei/oxlint-config": "1.13.3",
     "@types/node": "26.6.11",
-    "oxfmt": "0.81.0",
+    "oxfmt": "0.85.0",
     "oxlint": "1.96.0",
     "oxlint-tsgolint": "7.0.2009"
   },
