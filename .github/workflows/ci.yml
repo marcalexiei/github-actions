@@ -54,13 +54,8 @@ jobs:
       contents: read # required to check out the repository
     strategy:
       matrix:
-        os: [macos-26, windows-2025]
-        include:
-          # how a job that publishes installs
-          - os: ubuntu-26.04
-            uncached: true
-
-    steps:
+        os: [ubuntu-26.04, windows-2025]
+    steps: &setup-steps
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -71,11 +66,12 @@ jobs:
         uses: $/setup-node-and-pnpm
         with:
           save-cache: false
-          cache: ${{ !matrix.uncached }}
-          ignore-scripts: ${{ matrix.uncached == true }}
+          # Linux installs like a job that publishes.
+          cache: ${{ runner.os != 'Linux' }}
+          ignore-scripts: ${{ runner.os == 'Linux' }}
 
       - name: Check nothing was restored
-        if: ${{ matrix.uncached }}
+        if: ${{ runner.os == 'Linux' }}
         env:
           CACHE_HIT: ${{ steps.install.outputs.cache-hit }}
         run: test "$CACHE_HIT" = false
@@ -101,6 +97,15 @@ jobs:
         env:
           OUTCOME: ${{ steps.range.outcome }}
         run: test "$OUTCOME" = failure
+
+  # Not in `CI OK`: a macOS runner can stay queued for long.
+  setup-node-and-pnpm-macos:
+    name: setup-node-and-pnpm on macos-26 # literal, or `CI OK` takes it for a leg of the matrix above
+    timeout-minutes: 10
+    runs-on: macos-26
+    permissions:
+      contents: read # required to check out the repository
+    steps: *setup-steps
 
   github-actions-audit:
     name: GitHub Actions audit

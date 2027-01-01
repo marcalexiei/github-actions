@@ -15,8 +15,8 @@ interface GhCall {
 
 /** What the fake registry answers for one version. */
 interface Published {
-  /** The commit in the provenance, or `null` for no provenance. */
-  commit: string | null;
+  /** The commit in the provenance. */
+  commit: string;
   repository?: string;
   status?: number;
   attestationStatus?: number;
@@ -45,10 +45,6 @@ const server = createServer((request, response) => {
   }
   if (published.attestationStatus !== undefined) {
     response.writeHead(published.attestationStatus).end('{}');
-    return;
-  }
-  if (published.commit === null) {
-    response.writeHead(404).end('{}');
     return;
   }
   const predicate = {
@@ -133,13 +129,12 @@ const changelog = `# @scope/a
 - First.
 `;
 
-/** The release commit of `@scope/a@1.1.0`, and a later commit. */
+/** The release commit of `@scope/a@1.1.0`, which is not HEAD. */
 let release = '';
-let later = '';
 
 beforeEach(() => {
   registry = new Map();
-  rmSync(ghLog, { force: true });
+  writeFileSync(ghLog, '');
   writeFileSync(outputFile, '');
   repo = mkdtempSync(path.join(root, 'repo-'));
   git('init', '--quiet', '--initial-branch=main');
@@ -153,7 +148,7 @@ beforeEach(() => {
   write('site/package.json', { name: 'site', private: true });
   release = commit('chore: release');
   write('README.md', 'after the release');
-  later = commit('docs: merged after the release');
+  commit('docs: merged after the release');
 });
 
 async function run(env: Record<string, string> = {}): Promise<{
@@ -182,15 +177,10 @@ async function run(env: Record<string, string> = {}): Promise<{
     stdout += chunk.toString();
   });
   const [code] = (await once(child, 'close')) as [number | null];
-  let calls: Array<GhCall> = [];
-  try {
-    calls = readFileSync(ghLog, 'utf8')
-      .trim()
-      .split('\n')
-      .map((line) => JSON.parse(line) as GhCall);
-  } catch {
-    // No release was created.
-  }
+  const calls = readFileSync(ghLog, 'utf8')
+    .split('\n')
+    .filter(Boolean)
+    .map((line) => JSON.parse(line) as GhCall);
   return { code, stdout, calls, output: readFileSync(outputFile, 'utf8') };
 }
 
@@ -201,16 +191,15 @@ function releaseB(): string {
   return commit('chore: release b');
 }
 
-test('tags an approved version at its published commit, not at HEAD', async () => {
+test('tags the only public package v<version>, at its published commit and not at HEAD', async () => {
   registry.set('@scope/a@1.1.0', { commit: release });
   const { code, calls, output } = await run();
   assert.equal(code, 0);
-  assert.notEqual(release, later);
   assert.equal(calls.length, 1);
   assert.match(
     calls[0]?.args ?? '',
     new RegExp(
-      `^release create @scope/a@1\\.1\\.0 --repo owner/repo --target ${release} --title @scope/a@1\\.1\\.0 --notes-file `,
+      `^release create v1\\.1\\.0 --repo owner/repo --target ${release} --title v1\\.1\\.0 --notes-file `,
     ),
   );
   assert.equal(calls[0]?.notes, '### Minor Changes\n\n- Something new.');
@@ -220,7 +209,7 @@ test('tags an approved version at its published commit, not at HEAD', async () =
   );
 });
 
-test('releases several packages in one run, each with its own notes', async () => {
+test('tags several packages <name>@<version>, each with its own notes', async () => {
   const released = releaseB();
   registry.set('@scope/a@1.1.0', { commit: release });
   registry.set('b@2.0.0', { commit: released });
@@ -262,11 +251,31 @@ test('reads a changelog with CRLF line endings', async () => {
 });
 
 test('skips a tagged version and every private package', async () => {
-  git('tag', '@scope/a@1.1.0', release);
+  git('tag', 'v1.1.0', release);
   const { code, calls, output } = await run();
   assert.equal(code, 0);
   assert.deepEqual(calls, []);
   assert.equal(output, 'published=false\npublished-packages=[]\n');
+});
+
+test('skips the only public package when an older release tagged it <name>@<version>', async () => {
+  git('tag', '@scope/a@1.1.0', release);
+  const { code, calls } = await run();
+  assert.equal(code, 0);
+  assert.deepEqual(calls, []);
+});
+
+test('does not take v<version> for the tag of one of several packages', async () => {
+  const released = releaseB();
+  git('tag', '@scope/a@1.1.0', release);
+  git('tag', 'v2.0.0', released);
+  registry.set('b@2.0.0', { commit: released });
+  const { code, calls } = await run();
+  assert.equal(code, 0);
+  assert.deepEqual(
+    calls.map((call) => call.args.split(' ')[2]),
+    ['b@2.0.0'],
+  );
 });
 
 test('tags nothing while a version is still staged', async () => {
@@ -279,10 +288,13 @@ test('tags nothing while a version is still staged', async () => {
 });
 
 test('tags nothing when a version has no provenance', async () => {
-  registry.set('@scope/a@1.1.0', { commit: null });
+  registry.set('@scope/a@1.1.0', { commit: release, attestationStatus: 404 });
   const { code, stdout, calls } = await run();
   assert.equal(code, 1);
-  assert.match(stdout, /@scope\/a@1\.1\.0 has no provenance naming a commit/);
+  assert.match(
+    stdout,
+    /@scope\/a@1\.1\.0 has no provenance naming a commit: create the tag v1\.1\.0 by hand/,
+  );
   assert.deepEqual(calls, []);
 });
 
@@ -352,7 +364,7 @@ test('fails on an attestation error rather than reading it as no provenance', as
   const { code, stdout, calls } = await run();
   assert.equal(code, 1);
   assert.match(stdout, /npm answered 503 for its attestations/);
-  assert.doesNotMatch(stdout, /tag it by hand/);
+  assert.doesNotMatch(stdout, /by hand/);
   assert.deepEqual(calls, []);
 });
 
@@ -384,7 +396,7 @@ test('creates nothing on a dry run', async () => {
   registry.set('@scope/a@1.1.0', { commit: release });
   const { code, stdout, calls, output } = await run({ DRY_RUN: 'true' });
   assert.equal(code, 0);
-  assert.match(stdout, new RegExp(`Would tag @scope/a@1\\.1\\.0 at ${release}`));
+  assert.match(stdout, new RegExp(`Would tag v1\\.1\\.0 at ${release}`));
   assert.deepEqual(calls, []);
   assert.equal(output, 'published=false\npublished-packages=[]\n');
 });

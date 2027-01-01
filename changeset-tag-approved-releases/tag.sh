@@ -62,41 +62,49 @@ problems=()
 releases=()
 tags="$(git tag --list)"
 
+public_packages=()
 while IFS= read -r -d '' manifest; do
   read -r name version < <(jq -r 'select(.private != true and .name and .version) | "\(.name) \(.version)"' "${manifest}") || continue
-  tag="${name}@${version}"
-  grep -qxF "${tag}" <<< "${tags}" && continue
+  public_packages+=("${name} ${version} ${manifest}")
+done < <(git ls-files -z -- 'package.json' '*/package.json')
 
-  status="$(npm_get "${name}/${version}" "${work}/version.json")"
+# The `+` form is for bash 3.2 (macOS), where an empty array counts as unset.
+for package in ${public_packages[@]+"${public_packages[@]}"}; do
+  read -r name version manifest <<< "${package}"
+  spec="${name}@${version}"
+  tag="${spec}"
+  [ "${#public_packages[@]}" -ne 1 ] || tag="v${version}"
+  # Older releases of a single package may carry its name.
+  grep -qxF -e "${tag}" -e "${spec}" <<< "${tags}" && continue
+
+  status="$(npm_get "${name}/${version}" /dev/null)"
   if [ "${status}" = 404 ]; then
-    problems+=("${tag} is not on npm yet: approve it, then run this again")
+    problems+=("${spec} is not on npm yet: approve it, then run this again")
     continue
   fi
   if [ "${status}" != 200 ]; then
-    echo "::error::${tag}: npm answered ${status}"
+    echo "::error::${spec}: npm answered ${status}"
     exit 1
   fi
 
-  found="$(provenance "${tag}")"
-  commit=
-  built_in=
-  read -r commit built_in <<< "${found}" || true
+  found="$(provenance "${spec}")"
+  read -r commit built_in <<< "${found}"
   dir="$(dirname "${manifest}")"
   # The signature is not checked, so check the commit carefully.
   if ! [[ "${commit}" =~ ^[0-9a-f]{40}$ ]]; then
-    problems+=("${tag} has no provenance naming a commit: tag it by hand")
+    problems+=("${spec} has no provenance naming a commit: create the tag ${tag} by hand")
   elif [ "${built_in}" != "${repository_url}" ]; then
-    problems+=("${tag} was built in '${built_in}', not ${repository_url}")
+    problems+=("${spec} was built in '${built_in}', not ${repository_url}")
   elif ! git merge-base --is-ancestor "${commit}" HEAD 2> /dev/null; then
-    problems+=("${tag} was published from ${commit}, which is not on this branch")
+    problems+=("${spec} was published from ${commit}, which is not on this branch")
   elif [ "$(git show "${commit}:${manifest}" 2> /dev/null | jq -r '.version // empty')" != "${version}" ]; then
-    problems+=("${tag} was published from ${commit}, where ${manifest} is not at ${version}")
+    problems+=("${spec} was published from ${commit}, where ${manifest} is not at ${version}")
   elif ! changelog_entry "${commit}" "${dir}" "${version}" > "${work}/${#releases[@]}.md"; then
-    problems+=("${tag}: ${dir}/CHANGELOG.md has no ${version} entry at ${commit}")
+    problems+=("${spec}: ${dir}/CHANGELOG.md has no ${version} entry at ${commit}")
   else
     releases+=("${tag} ${commit} ${name} ${version}")
   fi
-done < <(git ls-files -z -- 'package.json' '*/package.json')
+done
 
 if [ "${#problems[@]}" -gt 0 ]; then
   printf '::error::%s\n' "Nothing was tagged:" "${problems[@]}"
@@ -106,8 +114,7 @@ fi
 # If one release fails, create the others and fail at the end.
 packages='[]'
 failed=0
-# Safe with an empty array in bash 3.2 (macOS).
-for index in ${releases[@]+"${!releases[@]}"}; do
+for ((index = 0; index < ${#releases[@]}; index++)); do
   read -r tag commit name version <<< "${releases[${index}]}"
   if [ "${DRY_RUN:-false}" = true ]; then
     echo "Would tag ${tag} at ${commit}"
@@ -118,7 +125,7 @@ for index in ${releases[@]+"${!releases[@]}"}; do
   [[ "${version}" != *-* ]] || prerelease=--prerelease
   if gh release create "${tag}" --repo "${GITHUB_REPOSITORY}" --target "${commit}" --title "${tag}" \
     ${prerelease:+"${prerelease}"} --notes-file "${work}/${index}.md"; then
-    packages="$(jq -c --arg name "${name}" --arg version "${version}" '. + [{ name: $name, version: $version }]' <<< "${packages}")"
+    packages="$(jq -c --arg name "${name}" --arg version "${version}" '. + [{ $name, $version }]' <<< "${packages}")"
   else
     echo "::error::Could not create the release ${tag}: run this again to retry it."
     failed=1
@@ -126,7 +133,7 @@ for index in ${releases[@]+"${!releases[@]}"}; do
 done
 
 {
-  echo "published=$([ "${packages}" != '[]' ] && echo true || echo false)"
+  echo "published=$(jq 'length > 0' <<< "${packages}")"
   echo "published-packages=${packages}"
 } >> "${GITHUB_OUTPUT:-/dev/null}"
 exit "${failed}"
